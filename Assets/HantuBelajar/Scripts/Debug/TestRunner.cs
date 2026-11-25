@@ -82,11 +82,27 @@ namespace HantuBelajar
         static int RepFrom(int reps) { return Mathf.Clamp(int.Parse(Env("HB_REP_FROM", "1")), 1, reps); }
         static int RepTo(int reps) { return Mathf.Clamp(int.Parse(Env("HB_REP_TO", reps.ToString())), 1, reps); }
 
-        /// <summary>Folder data mentah per potongan; dikosongkan bila eksperimen dijalankan utuh (semua replikasi sekaligus).</summary>
-        static string RowsDir(string name, int from, int to, int reps)
+        /// <summary>
+        /// Folder data mentah per potongan. Bila potongan ini mencakup semua replikasi, data lama untuk grup yang sama dihapus agar tidak dobel:
+        /// tanpa <paramref name="groups"/> seluruh folder; dengan groups (mis. "Pro,Sedang") hanya file yang grupnya beririsan ("Pro_r1-2.csv", "Pro-Sedang_r1-4.csv"),
+        /// sehingga potongan profil lain tetap tersimpan.
+        /// </summary>
+        static string RowsDir(string name, int from, int to, int reps, string groups = null)
         {
             string dir = Path.Combine("TestOutput", name);
-            if (from == 1 && to == reps && Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (from == 1 && to == reps && Directory.Exists(dir))
+            {
+                if (groups == null) Directory.Delete(dir, true);
+                else
+                {
+                    HashSet<string> mine = new HashSet<string>(groups.Split(','));
+                    foreach (string f in Directory.GetFiles(dir, "*.csv"))
+                    {
+                        string n = Path.GetFileNameWithoutExtension(f); int k = n.LastIndexOf("_r");
+                        if (k <= 0 || System.Linq.Enumerable.Any(n.Substring(0, k).Split('-'), mine.Contains)) File.Delete(f);
+                    }
+                }
+            }
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -382,7 +398,7 @@ namespace HantuBelajar
             if (calib) { Directory.CreateDirectory("TestOutput"); File.WriteAllText("TestOutput/kalibrasi_bot.txt", log.ToString()); File.WriteAllText("TestOutput/kalibrasi_kejar.txt", trace.ToString()); }
             else
             {
-                string dir = RowsDir("dda_rows", rFrom, rTo, reps);
+                string dir = RowsDir("dda_rows", rFrom, rTo, reps, profileList);
                 File.WriteAllText(Path.Combine(dir, profileList.Replace(",", "-") + "_r" + rFrom + "-" + rTo + ".csv"), ResearchReport.DdaCsv(rows));
                 List<DdaRow> all = ResearchReport.LoadDdaRows(dir);
                 ResearchReport.WriteDda(".", all, CountReps(all, x => x.rep), houses, scale, ResearchReport.DdaBotNote);

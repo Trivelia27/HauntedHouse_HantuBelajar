@@ -14,20 +14,20 @@
 <text x="56" y="172" font-size="12" text-anchor="end" fill="#52514e">0,20</text>
 <line x1="64" x2="736" y1="80" y2="80" stroke="#e6e5e1" stroke-width="1"/>
 <text x="56" y="84" font-size="12" text-anchor="end" fill="#52514e">0,30</text>
-<path d="M151,344 V251.28 Q151,247.28 155,247.28 H171 Q175,247.28 175,251.28 V344 Z" fill="#2a78d6"><title>DDA - Pro: 0,11</title></path>
-<path d="M163,268.74 V225.83 M159,268.74 h8 M159,225.83 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M177,344 V212.26 Q177,208.26 181,208.26 H197 Q201,208.26 201,212.26 V344 Z" fill="#eb6834"><title>Tetap - Pro: 0,15</title></path>
-<path d="M189,241.43 V175.09 M185,241.43 h8 M185,175.09 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M151,344 V247.08 Q151,243.08 155,243.08 H171 Q175,243.08 175,247.08 V344 Z" fill="#2a78d6"><title>DDA - Pro: 0,11</title></path>
+<path d="M163,269 V217.15 M159,269 h8 M159,217.15 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M177,344 V261.95 Q177,257.95 181,257.95 H197 Q201,257.95 201,261.95 V344 Z" fill="#eb6834"><title>Tetap - Pro: 0,10</title></path>
+<path d="M189,280.75 V235.15 M185,280.75 h8 M185,235.15 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="176" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Pro</text>
-<path d="M375,344 V195.82 Q375,191.82 379,191.82 H395 Q399,191.82 399,195.82 V344 Z" fill="#2a78d6"><title>DDA - Sedang: 0,17</title></path>
-<path d="M387,220.74 V162.89 M383,220.74 h8 M383,162.89 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M401,344 V216.36 Q401,212.36 405,212.36 H421 Q425,212.36 425,216.36 V344 Z" fill="#eb6834"><title>Tetap - Sedang: 0,15</title></path>
-<path d="M413,242.78 V181.94 M409,242.78 h8 M409,181.94 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M375,344 V252.49 Q375,248.49 379,248.49 H395 Q399,248.49 399,252.49 V344 Z" fill="#2a78d6"><title>DDA - Sedang: 0,11</title></path>
+<path d="M387,275.36 V221.62 M383,275.36 h8 M383,221.62 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M401,344 V249.83 Q401,245.83 405,245.83 H421 Q425,245.83 425,249.83 V344 Z" fill="#eb6834"><title>Tetap - Sedang: 0,11</title></path>
+<path d="M413,264.92 V226.73 M409,264.92 h8 M409,226.73 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="400" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Sedang</text>
-<path d="M599,344 V178.82 Q599,174.82 603,174.82 H619 Q623,174.82 623,178.82 V344 Z" fill="#2a78d6"><title>DDA - Lemah: 0,19</title></path>
-<path d="M611,204.74 V144.9 M607,204.74 h8 M607,144.9 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M625,344 V199.97 Q625,195.97 629,195.97 H645 Q649,195.97 649,199.97 V344 Z" fill="#eb6834"><title>Tetap - Lemah: 0,17</title></path>
-<path d="M637,229.09 V162.85 M633,229.09 h8 M633,162.85 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M599,344 V186.16 Q599,182.16 603,182.16 H619 Q623,182.16 623,186.16 V344 Z" fill="#2a78d6"><title>DDA - Lemah: 0,18</title></path>
+<path d="M611,213.83 V150.49 M607,213.83 h8 M607,150.49 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M625,344 V198.87 Q625,194.87 629,194.87 H645 Q649,194.87 649,198.87 V344 Z" fill="#eb6834"><title>Tetap - Lemah: 0,17</title></path>
+<path d="M637,221.53 V168.2 M633,221.53 h8 M633,168.2 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="624" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Lemah</text>
 <line x1="64" x2="736" y1="344" y2="344" stroke="#52514e" stroke-width="1"/>
 <text x="24" y="386" font-size="11" fill="#52514e">Garis galat = selang kepercayaan 95%. Nilai lengkap di tabel laporan.</text>

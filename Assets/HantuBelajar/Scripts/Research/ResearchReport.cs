@@ -133,7 +133,7 @@ namespace HantuBelajar
             md.AppendLine("- Tiap replikasi mulai dari d = 0,40 dengan memori hantu kosong. Seed rumah sama untuk DDA dan Tetap (rumah pertama identik; rumah berikutnya bisa berbeda karena DDA mengubah parameter PCG).");
             md.AppendLine("- Bot memainkan game sungguhan (fisika, AI hantu, PCG) dengan skala waktu x" + I(scale, "0.#") + " tanpa grafis. Batas 420 detik (7 menit) permainan per rumah; lewat batas dihitung gagal.");
             md.AppendLine("- " + profileNote);
-            md.AppendLine("- Ukuran: tingkat lolos (selang Wilson 95%), indikator performa DDA **P** (0-1, dihitung tiap 8 detik di kedua kondisi) dirata-rata per rumah dan jaraknya ke target **0,62**, serta kesulitan d.");
+            md.AppendLine("- Ukuran: tingkat lolos (selang Wilson 95%), indikator performa DDA **P** (0-1, dihitung tiap 8 detik di kedua kondisi: tempo relik 30%, waktu dikejar 20%, jauh dari bahaya 25%, baterai 10%, waktu sembunyi 15%, penalti nyaris tertangkap, ditambah evaluasi penutup saat rumah berakhir; bila tertangkap P dikurangi 0,5 dan dihitung setara 4 jendela) dirata-rata per rumah dan jaraknya ke target **0,62**, serta kesulitan d.");
             md.AppendLine();
 
             // --- tingkat lolos
@@ -298,9 +298,9 @@ namespace HantuBelajar
                 return Stats.FisherExact(kx, x.Count - kx, ky, y.Count - ky);
             }
             // 4) kesenjangan antarprofil
-            string gapTxt = "- **Kesenjangan Pro - Lemah** " + (gapD < gapT ? "mengecil" : "membesar") + " dengan DDA (" + Stats.Pct(gapT) + " -> " + Stats.Pct(gapD) + "; bootstrap 95% untuk pengecilan: " + Stats.Pct(gLo) + " s.d. " + Stats.Pct(gHi) + ")";
-            if (rT.All(v => v < Target) && gapD >= gapT)
-                gapTxt += ". Kesulitan tetap d = 0,40 ternyata terlalu sulit untuk semua profil (semua di bawah 62%), sehingga DDA menurunkan kesulitan untuk semua; profil yang paling mampu memanfaatkan hantu yang lebih mudah (Pro) paling diuntungkan. Lemah tetap sering tertangkap walau kesulitan sudah rendah - penurunan per rumah dibatasi 0,30 dan kelemahannya (reaksi lambat, panik berlari) tidak bergantung pada kecepatan hantu.";
+            string gapTxt = "- **Kesenjangan Pro - Lemah** " + (Math.Abs(gapD - gapT) < 0.03 ? "praktis tidak berubah" : gapD < gapT ? "mengecil" : "membesar") + " dengan DDA (" + Stats.Pct(gapT) + " -> " + Stats.Pct(gapD) + "; bootstrap 95% untuk pengecilan: " + Stats.Pct(gLo) + " s.d. " + Stats.Pct(gHi) + ")";
+            if (rT.All(v => v < Target) && gapD >= gapT - 0.03)
+                gapTxt += ". Kesulitan tetap d = 0,40 ternyata terlalu sulit untuk semua profil (semua di bawah 62%), sehingga DDA menurunkan kesulitan untuk semua dan semua profil naik tingkat lolosnya, bukan hanya yang lemah. Lemah tetap sering tertangkap walau kesulitan sudah rendah - penurunan per rumah dibatasi 0,30 dan kelemahannya (reaksi lambat, panik berlari) tidak bergantung pada kecepatan hantu.";
             else gapTxt += ".";
             md.AppendLine(gapTxt);
             // 5) indikator P
@@ -310,9 +310,28 @@ namespace HantuBelajar
             if (pCaught.Count > 0 && pWon.Count > 0 && pCaught.Average() >= pWon.Average() - 0.02)
                 pTxt += " Penyebabnya terlihat di data: rata-rata P rumah yang berakhir **tertangkap** (" + F(pCaught.Average()) + ") tidak lebih rendah daripada rumah yang **lolos** (" + F(pWon.Average()) + "; Mann-Whitney " + Stats.P(pPw) + "). " +
                         "Penangkapan biasanya terjadi tiba-tiba setelah jendela evaluasi 8 detik yang tenang, sehingga P per rumah tidak mencerminkan kegagalan - terutama untuk pemain lemah yang cepat tertangkap. " +
-                        "DDA tetap menyesuaikan lewat kejadian tertangkap (-0,15) dan lolos (+0,08), itulah yang menggerakkan kesulitan di atas. " +
-                        "Perbaikan yang disarankan: masukkan kejadian tertangkap dan tingkat bahaya (jarak hantu, waktu sejak terakhir dikejar) ke dalam P.";
+                        "DDA tetap menyesuaikan lewat kejadian tertangkap (-0,15) dan lolos (+0,08), itulah yang menggerakkan kesulitan di atas.";
+            else if (pCaught.Count > 0 && pWon.Count > 0)
+                pTxt += " **Validitas P:** rata-rata P rumah yang berakhir tertangkap " + F(pCaught.Average()) + " vs lolos " + F(pWon.Average()) + " (Mann-Whitney " + Stats.P(pPw) + ", " + Stats.Sig(pPw) + ") - P kini membedakan kegagalan dari keberhasilan, " +
+                        "berkat komponen *bahaya* (hantu mengejar/melihat pemain, ditimbang jaraknya) dan evaluasi penutup saat tertangkap. " +
+                        "(Versi P sebelumnya tidak membedakannya: 0,71 vs 0,68, p = 0,083 - lihat riwayat laporan.)";
             md.AppendLine(pTxt);
+            {
+                List<string> parts = new List<string>(); int closerP = 0, nProf = 0;
+                foreach (string pr in profs)
+                {
+                    List<double> a = rows.Where(r => r.profile == pr && r.cond == "DDA" && r.nP > 0).Select(r => r.meanP).ToList();
+                    List<double> b = rows.Where(r => r.profile == pr && r.cond == "Tetap" && r.nP > 0).Select(r => r.meanP).ToList();
+                    if (a.Count == 0 || b.Count == 0) continue;
+                    nProf++; if (Math.Abs(a.Average() - Target) < Math.Abs(b.Average() - Target)) closerP++;
+                    parts.Add(pr + " " + F(b.Average()) + " -> " + F(a.Average()));
+                }
+                if (nProf > 0)
+                    md.AppendLine("- **Rata-rata P per profil** (Tetap -> DDA): " + string.Join(", ", parts) + "; " + closerP + " dari " + nProf + " profil lebih dekat ke 0,62 dengan DDA. " +
+                                  "Jarak per rumah (bagian 2) mengukur hal yang lebih ketat: setiap rumah harus dekat ke target. Dengan DDA rata-ratanya bisa bergeser ke target sementara sebaran antar-rumah tetap lebar " +
+                                  "(rumah yang cepat lolos memberi P tinggi, rumah yang berakhir tertangkap memberi P rendah), sehingga jarak per rumah belum tentu mengecil. " +
+                                  "DDA menyesuaikan antar-rumah dan dibatasi per rumah (+0,15 / -0,30), jadi tidak meratakan naik-turun di dalam satu rumah.");
+            }
             md.AppendLine();
             md.AppendLine("Keterbatasan: bot bukan manusia (tidak merasa takut, tidak belajar dari pengalaman), jadi eksperimen ini menguji **mekanisme** DDA. Klaim tentang pengalaman pemain memerlukan uji coba pemain (`Tools > Hantu Belajar > Analisis Data Uji Coba`, lihat `PROTOKOL_UJI_COBA.md`).");
             md.AppendLine();

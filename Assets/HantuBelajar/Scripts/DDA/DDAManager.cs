@@ -5,25 +5,31 @@ namespace HantuBelajar
 {
     /// <summary>
     /// Dynamic Difficulty Adjustment.
-    /// Indikator performa (tiap 8 detik): tempo relik, keamanan (waktu dikejar), sumber daya (baterai), ketenangan (waktu sembunyi),
-    /// penalti nyaris tertangkap -> skor P (0..1) -> dihaluskan (EMA) -> d += (P - 0,5) x 0,1, dibatasi per rumah.
+    /// Indikator performa P (0..1), dihitung tiap 8 detik:
+    ///   tempo relik 30% + keamanan (waktu dikejar) 20% + jauh dari bahaya 25% + sumber daya (baterai) 10% + ketenangan (waktu sembunyi) 15%
+    ///   - 0,08 per nyaris tertangkap.
+    /// "Bahaya" = hantu mengejar/melihat pemain, ditimbang jaraknya (makin dekat makin berbahaya).
+    /// Saat rumah berakhir ada evaluasi penutup untuk sisa jendela; bila tertangkap, P dikurangi 0,5 (kegagalan = performa terburuk),
+    /// dan dalam rata-rata P per rumah dihitung setara 4 jendela evaluasi, sehingga P per rumah ikut mencerminkan penangkapan yang terjadi tiba-tiba.
+    /// P dihaluskan (EMA) -> d += (Ps - 0,62) x 0,1, dibatasi per rumah.
     /// Event: tertangkap -0,15, relik +0,03, lolos +0,08.
     /// Output: parameter AI hantu (langsung) + parameter PCG rumah berikutnya (DdaMap).
     /// </summary>
     public class DDAManager : MonoBehaviour
     {
         public const float Target = 0.62f, Rate = 0.1f, Window = 8f, MaxRise = 0.15f, MaxDrop = 0.3f;
-        public const float EvCaught = -0.15f, EvRelic = 0.03f, EvWin = 0.08f;
+        public const float EvCaught = -0.15f, EvRelic = 0.03f, EvWin = 0.08f, CaughtPenalty = 0.5f;
+        public const int CaughtWeight = 4;   // evaluasi saat tertangkap dihitung setara 4 jendela (+-32 detik) dalam rata-rata P per rumah
         public bool adaptive = true;
         public float d = 0.4f, P = 0.62f, Ps = 0.62f;
         public DdaMap.GhostParams gp;
 
-        public float pace, safety, resource, calm;
+        public float pace, safety, resource, calm, danger;
         public float houseTime, timeSinceProgress, houseStartD, expectedRelicTime = 45f, evalT;
         public int caughtTotal, winsTotal, relicsTotal, housesPlayed, evals, nearMisses, chasesHouse, hidesHouse;
         public float chaseTimeHouse, hideTimeHouse;
         public float sumP; public int nP;     // rata-rata indikator performa P per rumah (untuk laporan eksperimen & uji coba)
-        float winChase, winHide, winTime; int winNear; bool nearFlag;
+        float winChase, winHide, winTime, winDanger; int winNear; bool nearFlag;
         public readonly List<string> log = new List<string>();
 
         void Awake() { Apply(); }
@@ -34,7 +40,7 @@ namespace HantuBelajar
         public void BeginHouse(HouseLayout L)
         {
             houseStartD = d; houseTime = 0f; timeSinceProgress = 0f; evalT = 0f;
-            winChase = winHide = winTime = 0f; winNear = 0; nearMisses = 0; chasesHouse = 0; hidesHouse = 0; chaseTimeHouse = 0f; hideTimeHouse = 0f;
+            winChase = winHide = winTime = winDanger = 0f; winNear = 0; nearMisses = 0; chasesHouse = 0; hidesHouse = 0; chaseTimeHouse = 0f; hideTimeHouse = 0f;
             sumP = 0f; nP = 0;
             expectedRelicTime = 30f + 0.45f * L.freeCells;
             housesPlayed++;
@@ -51,12 +57,23 @@ namespace HantuBelajar
             if (chased) { winChase += dt; chaseTimeHouse += dt; }
             if (gm.player.hidden) { winHide += dt; hideTimeHouse += dt; }
             float gd = gm.ghost.DistanceTo(gm.player.transform.position);
+            // bahaya: hantu sedang mengejar atau melihat pemain (yang tidak bersembunyi); 1 saat menempel, 0 pada jarak >= 11 m
+            if ((chased || gm.ghost.canSee) && !gm.player.hidden) winDanger += dt * (1f - Mathf.Clamp01((gd - 1.2f) / 10f));
             if (chased && gd < 2.6f && !nearFlag) { nearFlag = true; winNear++; nearMisses++; }
             if (gd > 6f) nearFlag = false;
             if (evalT >= Window) Evaluate();
         }
 
-        void Evaluate()
+        /// <summary>Evaluasi penutup saat rumah berakhir (sisa jendela yang belum dievaluasi). Tertangkap = kegagalan, P dikurangi <see cref="CaughtPenalty"/>.</summary>
+        void FinalEvaluate(bool caught)
+        {
+            GameManager gm = GameManager.I;
+            if (gm == null || gm.player == null || gm.ghost == null) return;
+            if (!caught && winTime < 2f) return;      // jendela terlalu pendek untuk dinilai (tertangkap selalu dinilai)
+            Evaluate(caught);
+        }
+
+        void Evaluate(bool caught = false)
         {
             GameManager gm = GameManager.I;
             float Te = expectedRelicTime;
@@ -66,9 +83,11 @@ namespace HantuBelajar
             safety = 1f - Mathf.Clamp01(winChase / Mathf.Max(1f, winTime) * 2.5f);
             resource = Mathf.Clamp01(gm.player.battery / 80f);
             calm = 1f - Mathf.Clamp01(winHide / Mathf.Max(1f, winTime) * 1.6f);
-            P = Mathf.Clamp01(0.35f * pace + 0.30f * safety + 0.15f * resource + 0.20f * calm - 0.08f * winNear);
+            danger = Mathf.Clamp01(winDanger / Mathf.Max(1f, winTime) * 2.5f);
+            P = Mathf.Clamp01(0.30f * pace + 0.20f * safety + 0.25f * (1f - danger) + 0.10f * resource + 0.15f * calm - 0.08f * winNear - (caught ? CaughtPenalty : 0f));
             Ps = Mathf.Lerp(Ps, P, 0.5f);
-            evals++; sumP += P; nP++;
+            int w = caught ? CaughtWeight : 1;
+            evals++; sumP += P * w; nP += w;
             float old = d;
             if (adaptive)
             {
@@ -76,14 +95,14 @@ namespace HantuBelajar
                 Apply();
             }
             Telemetry.Event("dda", "P " + P.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " Ps " + Ps.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " d " + d.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
-            Log("P=" + P.ToString("0.00") + " (halus " + Ps.ToString("0.00") + ") -> d " + old.ToString("0.00") + " => " + d.ToString("0.00") + (Ps > Target + 0.03f ? "  pemain unggul" : Ps < Target - 0.03f ? "  pemain tertekan" : "  seimbang"));
-            evalT = 0f; winChase = winHide = winTime = 0f; winNear = 0;
+            Log((caught ? "Tertangkap: " : "") + "P=" + P.ToString("0.00") + " (halus " + Ps.ToString("0.00") + ") -> d " + old.ToString("0.00") + " => " + d.ToString("0.00") + (Ps > Target + 0.03f ? "  pemain unggul" : Ps < Target - 0.03f ? "  pemain tertekan" : "  seimbang"));
+            evalT = 0f; winChase = winHide = winTime = winDanger = 0f; winNear = 0;
         }
 
         public void OnRelic() { relicsTotal++; timeSinceProgress = 0f; Shift(EvRelic, "relik diambil"); }
         public void OnProgress() { timeSinceProgress = Mathf.Min(timeSinceProgress, expectedRelicTime * 0.5f); }
-        public void OnCaught() { caughtTotal++; Shift(EvCaught, "pemain tertangkap"); Ps = Mathf.Min(Ps, Target - 0.1f); }
-        public void OnWin() { winsTotal++; Shift(EvWin, "pemain lolos"); }
+        public void OnCaught() { caughtTotal++; FinalEvaluate(true); Shift(EvCaught, "pemain tertangkap"); Ps = Mathf.Min(Ps, Target - 0.1f); }
+        public void OnWin() { winsTotal++; FinalEvaluate(false); Shift(EvWin, "pemain lolos"); }
         public void OnChaseStart() { chasesHouse++; Telemetry.Event("dikejar", ""); }
         public void OnHide() { hidesHouse++; Telemetry.Event("sembunyi", ""); }
         public void OnNearMiss() { nearMisses++; winNear++; }

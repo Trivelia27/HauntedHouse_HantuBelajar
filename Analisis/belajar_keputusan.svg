@@ -18,25 +18,25 @@
 <text x="56" y="136.8" font-size="12" text-anchor="end" fill="#52514e">80%</text>
 <line x1="64" x2="736" y1="80" y2="80" stroke="#e6e5e1" stroke-width="1"/>
 <text x="56" y="84" font-size="12" text-anchor="end" fill="#52514e">100%</text>
-<path d="M123,344 V224.52 Q123,220.52 127,220.52 H143 Q147,220.52 147,224.52 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Hadang - Berkebiasaan: 47%</title></path>
-<path d="M135,251.84 V188.2 M131,251.84 h8 M131,188.2 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M149,344 V292.65 Q149,288.65 153,288.65 H169 Q173,288.65 173,292.65 V344 Z" fill="#eb6834"><title>Acak - Hadang - Berkebiasaan: 21%</title></path>
-<path d="M161,310.51 V257.83 M157,310.51 h8 M157,257.83 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M123,344 V224.95 Q123,220.95 127,220.95 H143 Q147,220.95 147,224.95 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Hadang - Berkebiasaan: 47%</title></path>
+<path d="M135,244.05 V197.28 M131,244.05 h8 M131,197.28 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M149,344 V274.17 Q149,270.17 153,270.17 H169 Q173,270.17 173,274.17 V344 Z" fill="#eb6834"><title>Acak - Hadang - Berkebiasaan: 28%</title></path>
+<path d="M161,289.45 V247.22 M157,289.45 h8 M157,247.22 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="148" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Hadang - Berkebiasaan</text>
-<path d="M291,344 V217.97 Q291,213.97 295,213.97 H311 Q315,213.97 315,217.97 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Hadang - Acak: 49%</title></path>
-<path d="M303,244.6 V183.13 M299,244.6 h8 M299,183.13 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M317,344 V284.96 Q317,280.96 321,280.96 H337 Q341,280.96 341,284.96 V344 Z" fill="#eb6834"><title>Acak - Hadang - Acak: 24%</title></path>
-<path d="M329,303.69 V250.74 M325,303.69 h8 M325,250.74 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M291,344 V232.64 Q291,228.64 295,228.64 H311 Q315,228.64 315,232.64 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Hadang - Acak: 44%</title></path>
+<path d="M303,251.28 V204.96 M299,251.28 h8 M299,204.96 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M317,344 V270.35 Q317,266.35 321,266.35 H337 Q341,266.35 341,270.35 V344 Z" fill="#eb6834"><title>Acak - Hadang - Acak: 29%</title></path>
+<path d="M329,285.99 V243.31 M325,285.99 h8 M325,243.31 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="316" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Hadang - Acak</text>
-<path d="M459,344 V167.54 Q459,163.54 463,163.54 H479 Q483,163.54 483,167.54 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Jaga - Berkebiasaan: 68%</title></path>
-<path d="M471,192.33 V139.26 M467,192.33 h8 M467,139.26 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M485,344 V187.59 Q485,183.59 489,183.59 H505 Q509,183.59 509,187.59 V344 Z" fill="#eb6834"><title>Acak - Jaga - Berkebiasaan: 61%</title></path>
-<path d="M497,212.7 V157.12 M493,212.7 h8 M493,157.12 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M459,344 V186.45 Q459,182.45 463,182.45 H479 Q483,182.45 483,186.45 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Jaga - Berkebiasaan: 61%</title></path>
+<path d="M471,204.76 V161.78 M467,204.76 h8 M467,161.78 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M485,344 V216 Q485,212 489,212 H505 Q509,212 509,216 V344 Z" fill="#eb6834"><title>Acak - Jaga - Berkebiasaan: 50%</title></path>
+<path d="M497,234.04 V189.96 M493,234.04 h8 M493,189.96 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="484" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Jaga - Berkebiasaan</text>
-<path d="M627,344 V192.49 Q627,188.49 631,188.49 H647 Q651,188.49 651,192.49 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Jaga - Acak: 59%</title></path>
-<path d="M639,218.73 V160.6 M635,218.73 h8 M635,160.6 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M653,344 V196.11 Q653,192.11 657,192.11 H673 Q677,192.11 677,196.11 V344 Z" fill="#eb6834"><title>Acak - Jaga - Acak: 58%</title></path>
-<path d="M665,222.3 V163.91 M661,222.3 h8 M661,163.91 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M627,344 V189.6 Q627,185.6 631,185.6 H647 Q651,185.6 651,189.6 V344 Z" fill="#2a78d6"><title>Model (memori hantu) - Jaga - Acak: 60%</title></path>
+<path d="M639,208.28 V164.43 M635,208.28 h8 M635,164.43 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
+<path d="M653,344 V199.75 Q653,195.75 657,195.75 H673 Q677,195.75 677,199.75 V344 Z" fill="#eb6834"><title>Acak - Jaga - Acak: 56%</title></path>
+<path d="M665,218.42 V174.02 M661,218.42 h8 M661,174.02 h8" stroke="#52514e" stroke-width="1.5" fill="none"/>
 <text x="652" y="366" font-size="13" text-anchor="middle" fill="#0b0b0b">Jaga - Acak</text>
 <line x1="64" x2="736" y1="344" y2="344" stroke="#52514e" stroke-width="1"/>
 <text x="24" y="386" font-size="11" fill="#52514e">Garis galat = selang kepercayaan 95%. Nilai lengkap di tabel laporan.</text>

@@ -93,10 +93,10 @@ Tiga alat untuk membuktikan bahwa DDA dan hantu yang belajar benar-benar bekerja
    - Kesulitan rata-rata selama 8 rumah dengan DDA: Pro 0,35, Sedang 0,38, Lemah 0,23 (semua mulai 0,40; di rumah terakhir 0,28 / 0,44 / 0,21). DDA jelas memisahkan bot Lemah dari dua bot yang lebih kuat, tetapi tidak membedakan Pro dari Sedang: bot Pro yang lari cepat lebih sering tertangkap saat d naik, dan tiap tangkapan menurunkan d.
    - Rata-rata P per profil bergeser ke target 0,62 dengan DDA (Pro 0,59 -> 0,66, Sedang 0,54 -> 0,64, Lemah 0,43 -> 0,53), tetapi jarak P per rumah ke target belum mengecil (0,156 vs 0,153, p = 0,64) karena sebaran antar-rumah tetap lebar.
    - Perbaikan indikator P: versi pertama tidak membedakan rumah yang berakhir tertangkap dari yang lolos (0,71 vs 0,68, p = 0,083) karena penangkapan terjadi tiba-tiba setelah jendela evaluasi yang tenang. Setelah komponen *bahaya* dan evaluasi penutup ditambahkan: 0,47 vs 0,76 (p < 0,001).
-3. **Eksperimen hantu belajar** (bot berkebiasaan 85% memilih lemari vs bot acak, 10 replikasi x 6 rumah, d = 0,60) -> [`Hasil_Eksperimen_Belajar.md`](Hasil_Eksperimen_Belajar.md). Setiap keputusan hantu yang memakai memori dibandingkan dengan pilihan **acak** pada lintasan pemain yang sama (`LearningProbe`, kontrafaktual):
-   - Prediksi tempat sembunyi: keunggulan atas acak +0,085 pada pemain berkebiasaan vs +0,017 pada pemain acak (5,1x, Mann-Whitney p < 0,001).
-   - **Hadang** (belajar dari jalur) tepat 48% vs acak 22% (gabungan, McNemar p < 0,001).
-   - **Jaga** tepat 68% vs acak 61% pada pemain berkebiasaan (p = 0,26, tidak signifikan pada data ini; sebelum fitur baru 65% vs 49%, p = 0,02) dan 59% vs 58% pada pemain acak.
+3. **Eksperimen hantu belajar** (bot berkebiasaan 85% memilih lemari vs bot acak, 20 replikasi x 6 rumah, d = 0,60) -> [`Hasil_Eksperimen_Belajar.md`](Hasil_Eksperimen_Belajar.md). Setiap keputusan hantu yang memakai memori dibandingkan dengan pilihan **acak** pada lintasan pemain yang sama (`LearningProbe`, kontrafaktual):
+   - Prediksi tempat sembunyi: keunggulan atas acak +0,080 pada pemain berkebiasaan vs +0,020 pada pemain acak (3,9x, Mann-Whitney p < 0,001).
+   - **Jaga** tepat 61% vs acak 50% (McNemar p = 0,028) pada pemain berkebiasaan; pada pemain acak tidak berbeda (60% vs 56%, p = 0,53).
+   - **Hadang** (belajar dari jalur) tepat 45% vs acak 29% (gabungan, p < 0,001).
 
 Grafik SVG ada di `Analisis/`. Statistik dihitung di C# tanpa pustaka luar (`Stats`: selang Wilson & t, Fisher eksak, Mann-Whitney, Wilcoxon eksak/normal, McNemar eksak, binomial, bootstrap). Bot `AutoPilot` memakai profil keterampilan (persepsi, waktu reaksi, keputusan) dengan navigasi dan penghindar perabot yang sama untuk semua profil.
 

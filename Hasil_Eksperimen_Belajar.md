@@ -3,7 +3,7 @@
 Dibuat otomatis oleh `Tools > Hantu Belajar > Uji > Eksperimen hantu belajar` (2026-12-07).
 
 ## Desain
-- **2 kondisi pemain bot x 10 replikasi x 6 rumah**, kesulitan tetap d = 0,60 (bobot belajar hantu 0,69). Memori hantu dikosongkan di awal tiap replikasi lalu dibawa dari rumah ke rumah.
+- **2 kondisi pemain bot x 20 replikasi x 6 rumah**, kesulitan tetap d = 0,60 (bobot belajar hantu 0,69). Memori hantu dikosongkan di awal tiap replikasi lalu dibawa dari rumah ke rumah.
   - **Berkebiasaan**: bot memilih **lemari** pada 85% pelarian bila ada lemari dalam jangkauan - kebiasaan yang bisa dipelajari
   - **Acak**: bot memilih tempat sembunyi **acak** di sekitarnya - tanpa kebiasaan (kontrol)
 - Evaluasi **kontrafaktual**: setiap keputusan hantu yang memakai memori dibandingkan dengan pilihan **acak** pada lintasan pemain yang sama (perilaku game tidak diubah).
@@ -15,38 +15,38 @@ Dibuat otomatis oleh `Tools > Hantu Belajar > Uji > Eksperimen hantu belajar` (2
 
 | Kondisi | Kejadian | Peluang model | Peluang acak | Keunggulan (model - acak) | Uji Wilcoxon (vs 0) | Tebakan pertama tepat (model / peluang) |
 |---|---|---|---|---|---|---|
-| Berkebiasaan | 192 | 0,635 | 0,550 | 0,085 [0,065; 0,104] | p < 0,001, r = 0,65 | 79% / 55% |
-| Acak | 169 | 0,564 | 0,547 | 0,017 [0,003; 0,031] | p = 0,012, r = 0,23 | 68% / 55% |
+| Berkebiasaan | 348 | 0,596 | 0,516 | 0,080 [0,066; 0,094] | p < 0,001, r = 0,63 | 79% / 52% |
+| Acak | 316 | 0,530 | 0,509 | 0,020 [0,010; 0,031] | p = 0,001, r = 0,21 | 65% / 51% |
 
 ![Kurva belajar](Analisis/belajar_kurva.svg)
 
 | Rumah ke- | Berkebiasaan (keunggulan, n) | Acak (keunggulan, n) |
 |---|---|---|
-| 1 | 0,041 (16) | -0,004 (17) |
-| 2 | 0,081 (36) | 0,022 (27) |
-| 3 | 0,058 (28) | 0,005 (38) |
-| 4 | -0,001 (31) | 0,039 (38) |
-| 5 | 0,070 (19) | -0,027 (22) |
-| 6 | 0,157 (62) | 0,044 (27) |
+| 1 | 0,038 (42) | 0,028 (50) |
+| 2 | 0,077 (76) | 0,015 (55) |
+| 3 | 0,068 (58) | 0,049 (61) |
+| 4 | 0,042 (49) | 0,011 (73) |
+| 5 | 0,054 (34) | -0,024 (34) |
+| 6 | 0,142 (89) | 0,028 (43) |
 
 ## 2. Keputusan hadang dan jaga vs pilihan acak
 
 | Keputusan | Kondisi | Jumlah | Tepat (model) | Tepat (acak) | Uji McNemar eksak |
 |---|---|---|---|---|---|
-| Hadang | Berkebiasaan | 62 | 29/62 (47%; 35%-59%) | 13/62 (21%; 13%-33%) | p = 0,005 |
-| Hadang | Acak | 67 | 33/67 (49%; 38%-61%) | 16/67 (24%; 15%-35%) | p = 0,012 |
-| Hadang | *gabungan* | 129 | 62/129 (48%; 40%-57%) | 29/129 (22%; 16%-30%) | p < 0,001 |
-| Jaga | Berkebiasaan | 79 | 54/79 (68%; 57%-78%) | 48/79 (61%; 50%-71%) | p = 0,263 |
-| Jaga | Acak | 73 | 43/73 (59%; 47%-69%) | 42/73 (58%; 46%-68%) | p = 1,000 |
-| Jaga | *gabungan* | 152 | 97/152 (64%; 56%-71%) | 90/152 (59%; 51%-67%) | p = 0,349 |
+| Hadang | Berkebiasaan | 118 | 55/118 (47%; 38%-56%) | 33/118 (28%; 21%-37%) | p = 0,005 |
+| Hadang | Acak | 119 | 52/119 (44%; 35%-53%) | 35/119 (29%; 22%-38%) | p = 0,040 |
+| Hadang | *gabungan* | 237 | 107/237 (45%; 39%-52%) | 68/237 (29%; 23%-35%) | p < 0,001 |
+| Jaga | Berkebiasaan | 134 | 82/134 (61%; 53%-69%) | 67/134 (50%; 42%-58%) | p = 0,028 |
+| Jaga | Acak | 130 | 78/130 (60%; 51%-68%) | 73/130 (56%; 48%-64%) | p = 0,533 |
+| Jaga | *gabungan* | 264 | 160/264 (61%; 55%-66%) | 140/264 (53%; 47%-59%) | p = 0,035 |
 
 ![Keputusan hantu](Analisis/belajar_keputusan.svg)
 
 ## Kesimpulan
-- **Prediksi tempat sembunyi.** Pada pemain **Berkebiasaan**, prediksi hantu **lebih baik dari acak** (keunggulan rata-rata 0,085, p < 0,001).
-- Pada pemain **Acak** (kontrol), keunggulannya 0,017 (p = 0,012), 5,1x lebih kecil daripada pemain berkebiasaan (Mann-Whitney p < 0,001, signifikan (α = 0,05)). Keunggulan kecil yang tersisa wajar: pilihan "acak" bot tetap dibatasi pada tempat yang aman dan terjangkau, dan tempat yang sama bisa terpakai lagi, sehingga ada sedikit pola yang bisa dipelajari. Jadi keunggulan hantu terutama datang dari **kebiasaan pemain**.
-- **Jaga** (berjaga di tempat sembunyi yang dicurigai, Thompson sampling): pada pemain Berkebiasaan model lebih tepat 8% daripada acak (p = 0,263, tidak signifikan); pada pemain Acak selisihnya 1% (p = 1,000). Penjagaan memang hanya menguntungkan hantu bila pemain punya tempat sembunyi kebiasaan.
-- **Hadang** (menunggu di jalur favorit, heatmap jalur): selisih model - acak 26% pada pemain Berkebiasaan (p = 0,005) dan 25% pada pemain Acak (p = 0,012); gabungan 26% (p < 0,001, signifikan (α = 0,05)). Hadang belajar dari **jalur**, bukan tempat sembunyi; kedua bot sama-sama mengejar relik lewat jalur terpendek sehingga sama-sama punya kebiasaan jalur - kondisi Acak bukan kontrol untuk hadang.
+- **Prediksi tempat sembunyi.** Pada pemain **Berkebiasaan**, prediksi hantu **lebih baik dari acak** (keunggulan rata-rata 0,080, p < 0,001).
+- Pada pemain **Acak** (kontrol), keunggulannya 0,020 (p = 0,001), 3,9x lebih kecil daripada pemain berkebiasaan (Mann-Whitney p < 0,001, signifikan (α = 0,05)). Keunggulan kecil yang tersisa wajar: pilihan "acak" bot tetap dibatasi pada tempat yang aman dan terjangkau, dan tempat yang sama bisa terpakai lagi, sehingga ada sedikit pola yang bisa dipelajari. Jadi keunggulan hantu terutama datang dari **kebiasaan pemain**.
+- **Jaga** (berjaga di tempat sembunyi yang dicurigai, Thompson sampling): pada pemain Berkebiasaan model lebih tepat 11% daripada acak (p = 0,028, signifikan (α = 0,05)); pada pemain Acak selisihnya 4% (p = 0,533). Penjagaan memang hanya menguntungkan hantu bila pemain punya tempat sembunyi kebiasaan.
+- **Hadang** (menunggu di jalur favorit, heatmap jalur): selisih model - acak 19% pada pemain Berkebiasaan (p = 0,005) dan 14% pada pemain Acak (p = 0,040); gabungan 16% (p < 0,001, signifikan (α = 0,05)). Hadang belajar dari **jalur**, bukan tempat sembunyi; kedua bot sama-sama mengejar relik lewat jalur terpendek sehingga sama-sama punya kebiasaan jalur - kondisi Acak bukan kontrol untuk hadang.
 
 Catatan: hantu tidak pernah menemukan pemain yang sedang bersembunyi (desain game); "tepat" berarti tebakan hantu menunjuk tempat/jalur yang memang dipakai pemain, yang membuat hadangan dan penjagaan terasa "cerdas".
 

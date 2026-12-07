@@ -44,7 +44,7 @@ namespace HantuBelajar
             {
                 case "shots": yield return Shots(); break;
                 case "smoke": yield return Smoke(int.Parse(env("HB_HOUSES", "3")), float.Parse(env("HB_SCALE", "3"), CI), env("HB_PROFILE", "Sedang")); break;
-                case "dda": yield return DdaStudy(int.Parse(env("HB_REPS", "4")), int.Parse(env("HB_HOUSES", "8")), float.Parse(env("HB_SCALE", "8"), CI), env("HB_PROFILES", "Pro,Sedang,Lemah"), false); break;
+                case "dda": yield return DdaStudy(int.Parse(env("HB_REPS", "8")), int.Parse(env("HB_HOUSES", "8")), float.Parse(env("HB_SCALE", "8"), CI), env("HB_PROFILES", "Pro,Sedang,Lemah"), false); break;
                 case "calib": yield return DdaStudy(int.Parse(env("HB_REPS", "2")), int.Parse(env("HB_HOUSES", "6")), float.Parse(env("HB_SCALE", "8"), CI), env("HB_PROFILES", "Pro,Sedang,Lemah"), true); break;
                 case "learning": yield return LearningStudy(int.Parse(env("HB_REPS", "10")), int.Parse(env("HB_HOUSES", "6")), float.Parse(env("HB_SCALE", "8"), CI)); break;
                 case "reports": RebuildReports(int.Parse(env("HB_HOUSES", "8")), float.Parse(env("HB_SCALE", "16"), CI), int.Parse(env("HB_LEARN_HOUSES", "6"))); break;

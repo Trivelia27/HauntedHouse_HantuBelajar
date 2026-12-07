@@ -3,7 +3,7 @@
 Dibuat otomatis oleh `Tools > Hantu Belajar > Uji > Eksperimen DDA` (2026-12-07).
 
 ## Desain
-- **3 profil bot x 2 kondisi x 4 replikasi x 8 rumah = 192 rumah.** Kondisi **DDA** (kesulitan d menyesuaikan) dibandingkan dengan **Tetap** (d = 0,40 sepanjang permainan).
+- **3 profil bot x 2 kondisi x 8 replikasi x 8 rumah = 384 rumah.** Kondisi **DDA** (kesulitan d menyesuaikan) dibandingkan dengan **Tetap** (d = 0,40 sepanjang permainan).
 - Tiap replikasi mulai dari d = 0,40 dengan memori hantu kosong. Seed rumah sama untuk DDA dan Tetap (rumah pertama identik; rumah berikutnya bisa berbeda karena DDA mengubah parameter PCG).
 - Bot memainkan game sungguhan (fisika, AI hantu, PCG) dengan skala waktu x16 tanpa grafis. Batas 420 detik (7 menit) permainan per rumah; lewat batas dihitung gagal.
 - Profil bot (`AutoPilot`), dibedakan oleh persepsi, reaksi, dan keputusan (navigasi & penghindar perabot sama untuk semua): **Pro** sadar dikejar dari 18 m / terlihat dari 11 m, langsung bereaksi, berlari saat hantu jauh sambil menyisakan stamina, mengendap bila hantu dekat tetapi membelakangi, memilih tempat sembunyi aman yang jarang dicurigai hantu; **Sedang** sadar dari 13 m / 8 m, bereaksi 0,45 dtk, sesekali ragu atau salah jalan, tempat sembunyi aman terdekat; **Lemah** sadar dari 10 m / 6 m, bereaksi 0,8 dtk, sering ragu dan salah jalan, panik berlari (berisik, stamina cepat habis) saat hantu dekat, kembali ke tempat sembunyi favorit walau berisiko dan keluar terlalu cepat. Kalibrasi tanpa DDA: `TestOutput/kalibrasi_bot.txt`.
@@ -13,22 +13,22 @@ Dibuat otomatis oleh `Tools > Hantu Belajar > Uji > Eksperimen DDA` (2026-12-07)
 
 | Profil | DDA: lolos (95% CI) | Tetap: lolos (95% CI) | Uji Fisher eksak |
 |---|---|---|---|
-| Pro | 18/32 (56%; 39%-72%) | 18/32 (56%; 39%-72%) | p = 1,000 |
-| Sedang | 16/32 (50%; 34%-66%) | 6/32 (19%; 9%-35%) | p = 0,017 |
-| Lemah | 5/32 (16%; 7%-32%) | 0/32 (0%; 0%-11%) | p = 0,053 |
+| Pro | 37/64 (58%; 46%-69%) | 31/64 (48%; 37%-60%) | p = 0,376 |
+| Sedang | 30/64 (47%; 35%-59%) | 14/64 (22%; 14%-33%) | p = 0,005 |
+| Lemah | 11/64 (17%; 10%-28%) | 0/64 (0%; 0%-6%) | p < 0,001 |
 
 ![Tingkat lolos per profil](Analisis/dda_lolos.svg)
 
-**Selisih Pro - Lemah** (makin kecil = kesulitan makin menyesuaikan kemampuan): Tetap **56%**, DDA **41%**; pengecilan selisih 16% (bootstrap 95%: -13% s.d. 44%).
+**Selisih Pro - Lemah** (makin kecil = kesulitan makin menyesuaikan kemampuan): Tetap **48%**, DDA **41%**; pengecilan selisih 8% (bootstrap 95%: -13% s.d. 28%).
 
 ## 2. Kedekatan performa ke target (|P rata-rata - 0,62| per rumah, makin kecil makin baik)
 
 | Profil | DDA | Tetap | Mann-Whitney U |
 |---|---|---|---|
-| Pro | 0,152 [0,110; 0,193] | 0,118 [0,094; 0,142] | p = 0,444, r = 0,10 |
-| Sedang | 0,146 [0,108; 0,185] | 0,121 [0,100; 0,143] | p = 0,568, r = 0,07 |
-| Lemah | 0,171 [0,137; 0,205] | 0,192 [0,163; 0,222] | p = 0,600, r = -0,07 |
-| **Semua** | 0,156 [0,135; 0,178] | 0,144 [0,128; 0,160] | p = 0,587, r = 0,04 |
+| Pro | 0,145 [0,117; 0,173] | 0,134 [0,115; 0,154] | p = 0,737, r = -0,03 |
+| Sedang | 0,139 [0,114; 0,164] | 0,133 [0,116; 0,150] | p = 0,701, r = -0,03 |
+| Lemah | 0,183 [0,161; 0,205] | 0,193 [0,174; 0,212] | p = 0,793, r = -0,02 |
+| **Semua** | 0,156 [0,141; 0,170] | 0,153 [0,142; 0,165] | p = 0,637, r = -0,02 |
 
 ![Jarak performa ke target](Analisis/dda_jarak_target.svg)
 
@@ -39,14 +39,14 @@ Dibuat otomatis oleh `Tools > Hantu Belajar > Uji > Eksperimen DDA` (2026-12-07)
 | Setelah rumah ke- | Pro | Sedang | Lemah |
 |---|---|---|---|
 | 0 | 0,40 | 0,40 | 0,40 |
-| 1 | 0,41 | 0,34 | 0,26 |
-| 2 | 0,47 | 0,33 | 0,24 |
-| 3 | 0,57 | 0,30 | 0,26 |
-| 4 | 0,32 | 0,40 | 0,19 |
-| 5 | 0,26 | 0,39 | 0,21 |
-| 6 | 0,31 | 0,53 | 0,25 |
-| 7 | 0,38 | 0,39 | 0,21 |
-| 8 | 0,20 | 0,39 | 0,16 |
+| 1 | 0,33 | 0,40 | 0,29 |
+| 2 | 0,32 | 0,31 | 0,23 |
+| 3 | 0,40 | 0,37 | 0,27 |
+| 4 | 0,34 | 0,41 | 0,21 |
+| 5 | 0,31 | 0,34 | 0,21 |
+| 6 | 0,38 | 0,42 | 0,18 |
+| 7 | 0,41 | 0,36 | 0,21 |
+| 8 | 0,28 | 0,44 | 0,21 |
 
 ## 4. Performa P per rumah dibanding target 0,62
 
@@ -58,22 +58,22 @@ P = indikator performa DDA (0 = sangat tertekan, 1 = sangat unggul), rata-rata p
 
 | Rumah ke- | Pro DDA | Sedang DDA | Lemah DDA | Pro Tetap | Sedang Tetap | Lemah Tetap |
 |---|---|---|---|---|---|---|
-| 1 | 0,67 | 0,58 | 0,47 | 0,68 | 0,56 | 0,41 |
-| 2 | 0,79 | 0,68 | 0,56 | 0,61 | 0,54 | 0,46 |
-| 3 | 0,68 | 0,60 | 0,56 | 0,68 | 0,57 | 0,42 |
-| 4 | 0,50 | 0,74 | 0,51 | 0,49 | 0,60 | 0,47 |
-| 5 | 0,69 | 0,63 | 0,63 | 0,60 | 0,51 | 0,48 |
-| 6 | 0,73 | 0,75 | 0,66 | 0,52 | 0,56 | 0,42 |
-| 7 | 0,70 | 0,45 | 0,45 | 0,66 | 0,53 | 0,32 |
-| 8 | 0,53 | 0,68 | 0,44 | 0,55 | 0,47 | 0,43 |
+| 1 | 0,61 | 0,61 | 0,43 | 0,59 | 0,53 | 0,42 |
+| 2 | 0,76 | 0,63 | 0,51 | 0,59 | 0,49 | 0,43 |
+| 3 | 0,67 | 0,67 | 0,60 | 0,66 | 0,65 | 0,46 |
+| 4 | 0,60 | 0,65 | 0,47 | 0,55 | 0,59 | 0,45 |
+| 5 | 0,68 | 0,58 | 0,61 | 0,61 | 0,50 | 0,45 |
+| 6 | 0,70 | 0,73 | 0,58 | 0,60 | 0,57 | 0,43 |
+| 7 | 0,68 | 0,55 | 0,56 | 0,57 | 0,54 | 0,35 |
+| 8 | 0,54 | 0,70 | 0,50 | 0,56 | 0,48 | 0,42 |
 
 ## Kesimpulan
-- **Keterampilan bot (tanpa DDA).** Tingkat lolos Pro / Sedang / Lemah = 56% / 19% / 0%; relik terkumpul 91% / 73% / 53%; lama bertahan sebelum tertangkap 145 / 133 / 56 dtk. Urutan keterampilan sesuai harapan. Lemah jelas paling lemah (Sedang vs Lemah p = 0,024).
-- **Kesulitan menyesuaikan pemain.** Dari awal 0,40, kesulitan akhir dengan DDA: Pro 0,20 (turun), Sedang 0,39 (hampir tetap), Lemah 0,16 (turun) - pemain terkuat mendapat kesulitan lebih tinggi daripada pemain terlemah.
-- **Tingkat lolos.** DDA menaikkan tingkat lolos Pro 56% -> 56% (p = 1,000), Sedang 19% -> 50% (p = 0,017), Lemah 0% -> 16% (p = 0,053). Sebagai pembanding kasar, tingkat lolos 2 dari 3 profil lebih dekat ke 62% dengan DDA.
-- **Kesenjangan Pro - Lemah** mengecil dengan DDA (56% -> 41%; bootstrap 95% untuk pengecilan: -13% s.d. 44%).
-- **Indikator performa P.** Jarak P ke target 0,62: DDA 0,156 vs Tetap 0,144 (p = 0,587, tidak signifikan). **Validitas P:** rata-rata P rumah yang berakhir tertangkap 0,48 vs lolos 0,75 (Mann-Whitney p < 0,001, signifikan (α = 0,05)) - P kini membedakan kegagalan dari keberhasilan, berkat komponen *bahaya* (hantu mengejar/melihat pemain, ditimbang jaraknya) dan evaluasi penutup saat tertangkap. (Versi P sebelumnya tidak membedakannya: 0,71 vs 0,68, p = 0,083 - lihat riwayat laporan.)
-- **Rata-rata P per profil** (Tetap -> DDA): Pro 0,60 -> 0,66, Sedang 0,54 -> 0,64, Lemah 0,43 -> 0,53; 2 dari 3 profil lebih dekat ke 0,62 dengan DDA. Jarak per rumah (bagian 2) mengukur hal yang lebih ketat: setiap rumah harus dekat ke target. Dengan DDA rata-ratanya bisa bergeser ke target sementara sebaran antar-rumah tetap lebar (rumah yang cepat lolos memberi P tinggi, rumah yang berakhir tertangkap memberi P rendah), sehingga jarak per rumah belum tentu mengecil. DDA menyesuaikan antar-rumah dan dibatasi per rumah (+0,15 / -0,30), jadi tidak meratakan naik-turun di dalam satu rumah.
+- **Keterampilan bot (tanpa DDA).** Tingkat lolos Pro / Sedang / Lemah = 48% / 22% / 0%; relik terkumpul 84% / 71% / 49%; lama bertahan sebelum tertangkap 140 / 119 / 63 dtk. Urutan keterampilan sesuai harapan. Lemah jelas paling lemah (Sedang vs Lemah p < 0,001).
+- **Kesulitan menyesuaikan pemain.** Dari awal 0,40, kesulitan akhir dengan DDA: Pro 0,28 (turun), Sedang 0,44 (naik), Lemah 0,21 (turun) - pemain terkuat mendapat kesulitan lebih tinggi daripada pemain terlemah.
+- **Tingkat lolos.** DDA menaikkan tingkat lolos Pro 48% -> 58% (p = 0,376), Sedang 22% -> 47% (p = 0,005), Lemah 0% -> 17% (p < 0,001). Sebagai pembanding kasar, tingkat lolos 3 dari 3 profil lebih dekat ke 62% dengan DDA.
+- **Kesenjangan Pro - Lemah** mengecil dengan DDA (48% -> 41%; bootstrap 95% untuk pengecilan: -13% s.d. 28%).
+- **Indikator performa P.** Jarak P ke target 0,62: DDA 0,156 vs Tetap 0,153 (p = 0,637, tidak signifikan). **Validitas P:** rata-rata P rumah yang berakhir tertangkap 0,47 vs lolos 0,76 (Mann-Whitney p < 0,001, signifikan (α = 0,05)) - P kini membedakan kegagalan dari keberhasilan, berkat komponen *bahaya* (hantu mengejar/melihat pemain, ditimbang jaraknya) dan evaluasi penutup saat tertangkap. (Versi P sebelumnya tidak membedakannya: 0,71 vs 0,68, p = 0,083 - lihat riwayat laporan.)
+- **Rata-rata P per profil** (Tetap -> DDA): Pro 0,59 -> 0,66, Sedang 0,54 -> 0,64, Lemah 0,43 -> 0,53; 2 dari 3 profil lebih dekat ke 0,62 dengan DDA. Jarak per rumah (bagian 2) mengukur hal yang lebih ketat: setiap rumah harus dekat ke target. Dengan DDA rata-ratanya bisa bergeser ke target sementara sebaran antar-rumah tetap lebar (rumah yang cepat lolos memberi P tinggi, rumah yang berakhir tertangkap memberi P rendah), sehingga jarak per rumah belum tentu mengecil. DDA menyesuaikan antar-rumah dan dibatasi per rumah (+0,15 / -0,30), jadi tidak meratakan naik-turun di dalam satu rumah.
 
 Keterbatasan: bot bukan manusia (tidak merasa takut, tidak belajar dari pengalaman), jadi eksperimen ini menguji **mekanisme** DDA. Klaim tentang pengalaman pemain memerlukan uji coba pemain (`Tools > Hantu Belajar > Analisis Data Uji Coba`, lihat `PROTOKOL_UJI_COBA.md`).
 

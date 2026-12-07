@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Kesulitan d selama bermain (kondisi DDA)">
 <rect x="0.5" y="0.5" width="759" height="419" rx="10" fill="#fcfcfb" stroke="#e2e1dc"/>
 <text x="24" y="32" font-size="16" font-weight="600" fill="#0b0b0b">Kesulitan d selama bermain (kondisi DDA)</text>
-<text x="24" y="52" font-size="12" fill="#52514e">rata-rata 4 replikasi; mulai 0,40; tanpa DDA tetap 0,40</text>
+<text x="24" y="52" font-size="12" fill="#52514e">rata-rata 8 replikasi; mulai 0,40; tanpa DDA tetap 0,40</text>
 <text x="703" y="68" font-size="12" fill="#52514e">Lemah</text>
 <line x1="681" y1="64" x2="697" y2="64" stroke="#1baf7a" stroke-width="2" stroke-linecap="round"/>
 <text x="623.4" y="68" font-size="12" fill="#52514e">Sedang</text>
@@ -33,41 +33,41 @@
 <line x1="64" x2="660" y1="352" y2="352" stroke="#52514e" stroke-width="1"/>
 <line x1="64" x2="660" y1="243.2" y2="243.2" stroke="#8a8984" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="670" y="247.2" font-size="11" font-style="italic" fill="#52514e">Tetap = 0,40</text>
-<polygon points="64,243.2 138.5,129.62 213,102.1 287.5,83.88 362,122.67 436.5,255.59 511,189 585.5,220.4 660,254.12 660,341.89 585.5,278.65 511,348.81 436.5,306.15 362,352 287.5,311.26 213,348.4 138.5,352 64,243.2" fill="#2a78d6" fill-opacity="0.07"/>
-<polyline points="64,243.2 138.5,241.57 213,225.25 287.5,197.57 362,265.44 436.5,280.87 511,268.9 585.5,249.52 660,298.01" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="64,243.2 138.5,204.83 213,207.88 287.5,185.95 362,201.13 436.5,231.48 511,188.53 585.5,204.57 660,229.32 660,322.77 585.5,277.55 511,306.51 436.5,302.31 362,318.18 287.5,300.66 213,323.94 138.5,318.01 64,243.2" fill="#2a78d6" fill-opacity="0.07"/>
+<polyline points="64,243.2 138.5,261.42 213,265.91 287.5,243.3 362,259.66 436.5,266.9 511,247.52 585.5,241.06 660,276.04" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="64" cy="243.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 0: 0,4</title></circle>
-<circle cx="138.5" cy="241.57" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 1: 0,4</title></circle>
-<circle cx="213" cy="225.25" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 2: 0,5</title></circle>
-<circle cx="287.5" cy="197.57" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 3: 0,6</title></circle>
-<circle cx="362" cy="265.44" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 4: 0,3</title></circle>
-<circle cx="436.5" cy="280.87" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 5: 0,3</title></circle>
-<circle cx="511" cy="268.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 6: 0,3</title></circle>
-<circle cx="585.5" cy="249.52" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 7: 0,4</title></circle>
-<circle cx="660" cy="298.01" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 8: 0,2</title></circle>
-<text x="670" y="302.01" font-size="12" fill="#52514e">Pro</text>
-<polygon points="64,243.2 138.5,166.41 213,185.64 287.5,244.18 362,161.64 436.5,144.94 511,122.55 585.5,115.76 660,201.81 660,287.99 585.5,352 511,291.23 436.5,349.62 362,322.45 287.5,298.12 213,338.03 138.5,352 64,243.2" fill="#eb6834" fill-opacity="0.07"/>
-<polyline points="64,243.2 138.5,260.54 213,261.83 287.5,271.15 362,242.04 436.5,247.28 511,206.89 585.5,245.17 660,244.9" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="138.5" cy="261.42" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 1: 0,3</title></circle>
+<circle cx="213" cy="265.91" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 2: 0,3</title></circle>
+<circle cx="287.5" cy="243.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 3: 0,4</title></circle>
+<circle cx="362" cy="259.66" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 4: 0,3</title></circle>
+<circle cx="436.5" cy="266.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 5: 0,3</title></circle>
+<circle cx="511" cy="247.52" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 6: 0,4</title></circle>
+<circle cx="585.5" cy="241.06" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 7: 0,4</title></circle>
+<circle cx="660" cy="276.04" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Pro - setelah rumah ke- 8: 0,3</title></circle>
+<text x="670" y="280.04" font-size="12" fill="#52514e">Pro</text>
+<polygon points="64,243.2 138.5,197.65 213,229.6 287.5,226.82 362,209.9 436.5,215.6 511,191.52 585.5,200.06 660,201.93 660,262.17 585.5,306.81 511,283.86 436.5,305.01 362,272.82 287.5,275.9 213,308.14 138.5,290.72 64,243.2" fill="#eb6834" fill-opacity="0.07"/>
+<polyline points="64,243.2 138.5,244.19 213,268.87 287.5,251.36 362,241.36 436.5,260.3 511,237.69 585.5,253.43 660,232.05" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="64" cy="243.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 0: 0,4</title></circle>
-<circle cx="138.5" cy="260.54" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 1: 0,3</title></circle>
-<circle cx="213" cy="261.83" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 2: 0,3</title></circle>
-<circle cx="287.5" cy="271.15" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 3: 0,3</title></circle>
-<circle cx="362" cy="242.04" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 4: 0,4</title></circle>
-<circle cx="436.5" cy="247.28" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 5: 0,4</title></circle>
-<circle cx="511" cy="206.89" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 6: 0,5</title></circle>
-<circle cx="585.5" cy="245.17" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 7: 0,4</title></circle>
-<circle cx="660" cy="244.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 8: 0,4</title></circle>
-<text x="670" y="261.2" font-size="12" fill="#52514e">Sedang</text>
-<polygon points="64,243.2 138.5,224.22 213,242.73 287.5,234.81 362,244.37 436.5,240.47 511,220.58 585.5,232.93 660,248.03 660,352 585.5,352 511,348.1 436.5,348.75 362,352 287.5,328.97 213,330.44 138.5,337.8 64,243.2" fill="#1baf7a" fill-opacity="0.07"/>
-<polyline points="64,243.2 138.5,281.01 213,286.58 287.5,281.89 362,301.27 436.5,294.61 511,284.34 585.5,294.47 660,308.21" fill="none" stroke="#1baf7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="138.5" cy="244.19" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 1: 0,4</title></circle>
+<circle cx="213" cy="268.87" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 2: 0,3</title></circle>
+<circle cx="287.5" cy="251.36" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 3: 0,4</title></circle>
+<circle cx="362" cy="241.36" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 4: 0,4</title></circle>
+<circle cx="436.5" cy="260.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 5: 0,3</title></circle>
+<circle cx="511" cy="237.69" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 6: 0,4</title></circle>
+<circle cx="585.5" cy="253.43" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 7: 0,4</title></circle>
+<circle cx="660" cy="232.05" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Sedang - setelah rumah ke- 8: 0,4</title></circle>
+<text x="670" y="233.2" font-size="12" fill="#52514e">Sedang</text>
+<polygon points="64,243.2 138.5,253.43 213,272.82 287.5,243.5 362,264.96 436.5,272.04 511,272.73 585.5,258.24 660,249.49 660,337.83 585.5,328.87 511,331.92 436.5,316.57 362,327.12 287.5,313.08 213,303.48 138.5,295.46 64,243.2" fill="#1baf7a" fill-opacity="0.07"/>
+<polyline points="64,243.2 138.5,274.45 213,288.15 287.5,278.29 362,296.04 436.5,294.3 511,302.33 585.5,293.55 660,293.66" fill="none" stroke="#1baf7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="64" cy="243.2" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 0: 0,4</title></circle>
-<circle cx="138.5" cy="281.01" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 1: 0,3</title></circle>
-<circle cx="213" cy="286.58" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 2: 0,2</title></circle>
-<circle cx="287.5" cy="281.89" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 3: 0,3</title></circle>
-<circle cx="362" cy="301.27" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 4: 0,2</title></circle>
-<circle cx="436.5" cy="294.61" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 5: 0,2</title></circle>
-<circle cx="511" cy="284.34" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 6: 0,2</title></circle>
-<circle cx="585.5" cy="294.47" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 7: 0,2</title></circle>
-<circle cx="660" cy="308.21" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 8: 0,2</title></circle>
-<text x="670" y="316.01" font-size="12" fill="#52514e">Lemah</text>
+<circle cx="138.5" cy="274.45" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 1: 0,3</title></circle>
+<circle cx="213" cy="288.15" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 2: 0,2</title></circle>
+<circle cx="287.5" cy="278.29" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 3: 0,3</title></circle>
+<circle cx="362" cy="296.04" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 4: 0,2</title></circle>
+<circle cx="436.5" cy="294.3" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 5: 0,2</title></circle>
+<circle cx="511" cy="302.33" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 6: 0,2</title></circle>
+<circle cx="585.5" cy="293.55" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 7: 0,2</title></circle>
+<circle cx="660" cy="293.66" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"><title>Lemah - setelah rumah ke- 8: 0,2</title></circle>
+<text x="670" y="297.66" font-size="12" fill="#52514e">Lemah</text>
 <text x="24" y="408" font-size="11" fill="#52514e">Pita = selang kepercayaan 95%. Nilai lengkap di tabel laporan.</text>
 </svg>

@@ -10,6 +10,9 @@ namespace HantuBelajar
     ///    alfa naik saat pemain sembunyi di situ, beta naik saat hantu memeriksa dan (menurutnya) kosong.
     ///  - Pemilihan tempat yang diperiksa memakai Thompson sampling: sampel theta ~ Beta -> eksplorasi alami.
     ///  - Jalur favorit: heatmap posisi pemain dengan peluruhan (half-life +-2 menit) -> lokasi hadang (softmax).
+    ///  - Pancingan: Beta(1 + a, 3 + b) untuk "suara botol pecah = pancingan". a naik bila hantu menyelidiki suara itu dan tidak
+    ///    menemukan siapa pun, b naik bila pemain memang terlihat di sana. Thompson sampling memutuskan suara diabaikan atau diselidiki.
+    ///  - Kebiasaan senter: berapa kali pemain mengusir hantu dengan sorotan (meluruh tiap rumah) -> hantu makin tahan silau.
     /// </summary>
     public static class GhostMemory
     {
@@ -17,6 +20,8 @@ namespace HantuBelajar
         public static float[] kindCount = new float[2];
         public static float[] roomCount = new float[9];
         public static int totalHides, totalChecks, totalFinds, housesSeen;
+        public const float BaitPriorA = 1f, BaitPriorB = 3f;
+        public static float baitA, baitB, flashHabit;
         static readonly float[] pendingKind = new float[2];
         static readonly float[] pendingRoom = new float[9];
         static readonly Dictionary<int, Vector2> local = new Dictionary<int, Vector2>();   // x = tambahan alfa, y = tambahan beta
@@ -25,7 +30,7 @@ namespace HantuBelajar
         static readonly System.Random rng = new System.Random(4242);
         static float decayT;
 
-        [System.Serializable] class Save { public float[] k; public float[] r; public int h, c, f, n; }
+        [System.Serializable] class Save { public float[] k; public float[] r; public int h, c, f, n; public float ba, bb, fh; }
 
         public static void Load()
         {
@@ -34,14 +39,16 @@ namespace HantuBelajar
             Save d = JsonUtility.FromJson<Save>(s);
             if (d == null || d.k == null || d.k.Length != 2 || d.r == null || d.r.Length != 9) return;
             kindCount = d.k; roomCount = d.r; totalHides = d.h; totalChecks = d.c; totalFinds = d.f; housesSeen = d.n;
+            baitA = d.ba; baitB = d.bb; flashHabit = d.fh;
         }
         public static void Persist()
         {
-            PlayerPrefs.SetString("HB_GhostMemory2", JsonUtility.ToJson(new Save { k = kindCount, r = roomCount, h = totalHides, c = totalChecks, f = totalFinds, n = housesSeen }));
+            PlayerPrefs.SetString("HB_GhostMemory2", JsonUtility.ToJson(new Save { k = kindCount, r = roomCount, h = totalHides, c = totalChecks, f = totalFinds, n = housesSeen, ba = baitA, bb = baitB, fh = flashHabit }));
         }
         public static void Reset()
         {
             kindCount = new float[2]; roomCount = new float[9]; totalHides = totalChecks = totalFinds = housesSeen = 0;
+            baitA = baitB = flashHabit = 0f;
             System.Array.Clear(pendingKind, 0, 2); System.Array.Clear(pendingRoom, 0, 9);
             local.Clear();
             if (heat != null) System.Array.Clear(heat, 0, heat.Length);
@@ -55,6 +62,7 @@ namespace HantuBelajar
             heat = new float[L.Count];
             local.Clear();
             housesSeen++;
+            flashHabit *= 0.7f;
             Persist();
         }
 
@@ -156,6 +164,29 @@ namespace HantuBelajar
             if (found) totalFinds++;
             else { local.TryGetValue(s.id, out Vector2 v); v.y += 0.7f; local[s.id] = v; }
             Persist();
+        }
+
+        // ------------------------------------------------------------------ pancingan botol (Beta-Bernoulli)
+        public static float BaitMean { get { return (BaitPriorA + baitA) / (BaitPriorA + BaitPriorB + baitA + baitB); } }
+        public static float SampleBait()
+        {
+            float x = Gamma(BaitPriorA + baitA), y = Gamma(BaitPriorB + baitB);
+            return x / Mathf.Max(1e-6f, x + y);
+        }
+        public static void RecordBait(bool wasBait)
+        {
+            if (wasBait) baitA += 1f; else baitB += 1f;
+            Persist();
+            Feed(wasBait ? "Suara botol ternyata kosong - hantu makin curiga pancingan (P = " + BaitMean.ToString("0.00") + ")"
+                         : "Pemain memang ada di dekat suara botol - hantu makin percaya suara (P = " + BaitMean.ToString("0.00") + ")");
+        }
+
+        // ------------------------------------------------------------------ kebiasaan senter
+        public static void RecordRepel()
+        {
+            flashHabit += 1f;
+            Persist();
+            Feed("Diusir sorotan senter - hantu makin terbiasa silau (kebiasaan " + flashHabit.ToString("0.0") + ")");
         }
 
         // Marsaglia-Tsang

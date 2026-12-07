@@ -13,7 +13,9 @@ namespace HantuBelajar
     /// dan dalam rata-rata P per rumah dihitung setara 4 jendela evaluasi, sehingga P per rumah ikut mencerminkan penangkapan yang terjadi tiba-tiba.
     /// P dihaluskan (EMA) -> d += (Ps - 0,62) x 0,1, dibatasi per rumah.
     /// Event: tertangkap -0,15, relik +0,03, lolos +0,08.
-    /// Output: parameter AI hantu (langsung) + parameter PCG rumah berikutnya (DdaMap).
+    /// Output: parameter AI hantu (langsung) + parameter PCG rumah berikutnya (DdaMap) + bantuan pemain (assist).
+    /// Bantuan (hanya saat DDA aktif) = makin besar bila d rendah dan pemain tertangkap beruntun:
+    ///   hantu tidur lebih lama di awal rumah, stamina pulih lebih cepat, tempat sembunyi terdekat bercahaya saat dikejar.
     /// </summary>
     public class DDAManager : MonoBehaviour
     {
@@ -27,6 +29,8 @@ namespace HantuBelajar
         public float pace, safety, resource, calm, danger;
         public float houseTime, timeSinceProgress, houseStartD, expectedRelicTime = 45f, evalT;
         public int caughtTotal, winsTotal, relicsTotal, housesPlayed, evals, nearMisses, chasesHouse, hidesHouse;
+        public int caughtStreak;          // tertangkap berturut-turut tanpa lolos
+        public float assist;              // 0..1 tingkat bantuan untuk pemain yang kesulitan
         public float chaseTimeHouse, hideTimeHouse;
         public float sumP; public int nP;     // rata-rata indikator performa P per rumah (untuk laporan eksperimen & uji coba)
         float winChase, winHide, winTime, winDanger; int winNear; bool nearFlag;
@@ -34,7 +38,19 @@ namespace HantuBelajar
 
         void Awake() { Apply(); }
 
-        public void Apply() { gp = DdaMap.Ghost(d); }
+        public void Apply()
+        {
+            gp = DdaMap.Ghost(d);
+            float before = assist;
+            assist = adaptive ? Mathf.Clamp01(Mathf.InverseLerp(0.30f, 0.05f, d) + 0.35f * Mathf.Max(0, caughtStreak - 1)) : 0f;
+            if (assist > 0.01f && before <= 0.01f) Log("Bantuan aktif (" + assist.ToString("0.00") + "): tidur +" + AssistSleep.ToString("0") + " dtk, stamina x" + AssistStamina.ToString("0.0") + (AssistBeacon ? ", penanda sembunyi" : ""));
+        }
+        /// <summary>Tambahan detik hantu tertidur di awal rumah.</summary>
+        public float AssistSleep { get { return assist * 15f; } }
+        /// <summary>Pengali pemulihan stamina.</summary>
+        public float AssistStamina { get { return 1f + 0.6f * assist; } }
+        /// <summary>Tempat sembunyi terdekat diberi cahaya saat dikejar.</summary>
+        public bool AssistBeacon { get { return assist >= 0.3f; } }
         public PcgParams MakePcg(int seed) { return DdaMap.Pcg(d, seed); }
 
         public void BeginHouse(HouseLayout L)
@@ -101,8 +117,8 @@ namespace HantuBelajar
 
         public void OnRelic() { relicsTotal++; timeSinceProgress = 0f; Shift(EvRelic, "relik diambil"); }
         public void OnProgress() { timeSinceProgress = Mathf.Min(timeSinceProgress, expectedRelicTime * 0.5f); }
-        public void OnCaught() { caughtTotal++; FinalEvaluate(true); Shift(EvCaught, "pemain tertangkap"); Ps = Mathf.Min(Ps, Target - 0.1f); }
-        public void OnWin() { winsTotal++; FinalEvaluate(false); Shift(EvWin, "pemain lolos"); }
+        public void OnCaught() { caughtTotal++; caughtStreak++; FinalEvaluate(true); Shift(EvCaught, "pemain tertangkap"); Ps = Mathf.Min(Ps, Target - 0.1f); Apply(); }
+        public void OnWin() { winsTotal++; caughtStreak = 0; FinalEvaluate(false); Shift(EvWin, "pemain lolos"); Apply(); }
         public void OnChaseStart() { chasesHouse++; Telemetry.Event("dikejar", ""); }
         public void OnHide() { hidesHouse++; Telemetry.Event("sembunyi", ""); }
         public void OnNearMiss() { nearMisses++; winNear++; }

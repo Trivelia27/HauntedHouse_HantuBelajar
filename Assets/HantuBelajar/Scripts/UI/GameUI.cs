@@ -276,14 +276,15 @@ namespace HantuBelajar
                 (new[] { "C" }, null, "Jongkok", "Pelan, senyap, dan sulit terlihat"),
                 (new[] { "E" }, null, "Interaksi", "Ambil relik, buka gembok, bersembunyi"),
                 (new[] { "F" }, null, "Senter", "Nyalakan / matikan - baterai terbatas"),
-                (null, "mouseR", "Fokus senter", "Tahan klik kanan: sinar lebih terang & jauh"),
+                (null, "mouseR", "Fokus senter", "Sorot wajah hantu: ia silau & mundur"),
+                (new[] { "Q" }, null, "Lempar botol", "Pecahannya memancing hantu ke sana"),
                 (new[] { "M" }, null, "Peta rumah", "Denah kedua lantai + jalur ke tujuan"),
                 (new[] { "Esc" }, null, "Jeda", "Pengaturan, panduan, dan denah rumah"),
             };
             for (int i = 0; i < rows.Length; i++)
             {
                 int col = i % 2, row = i / 2;
-                RectTransform r = UIKit.Card(p, "Row" + i, new Vector2(0.5f, 1f), new Vector2(-650f + col * 670f, -14f - row * 120f), new Vector2(630f, 102f), new Vector2(0f, 1f), new Color(1f, 1f, 1f, 0.03f), 12, false);
+                RectTransform r = UIKit.Card(p, "Row" + i, new Vector2(0.5f, 1f), new Vector2(-650f + col * 670f, -10f - row * 108f), new Vector2(630f, 96f), new Vector2(0f, 1f), new Color(1f, 1f, 1f, 0.03f), 12, false);
                 float kx = 22f;
                 if (rows[i].Item1 != null)
                     foreach (string k in rows[i].Item1) { RectTransform kc = UIKit.Keycap(r, k, new Vector2(0f, 0.5f), new Vector2(kx, 2f), 46f, new Vector2(0f, 0.5f)); kx += kc.sizeDelta.x + 6f; }
@@ -313,7 +314,7 @@ namespace HantuBelajar
                 UIKit.Label(r, "T", tiles[i].Item3, 27, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(152f, -22f), new Vector2(460f, 36f), UIKit.Ink, FontKind.Head, new Vector2(0f, 1f));
                 UIKit.Label(r, "B", tiles[i].Item4, 19, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(152f, -62f), new Vector2(456f, 116f), UIKit.Dim, FontKind.Body, new Vector2(0f, 1f));
             }
-            UIKit.Label(p, "Note", "Lampu berkedip & napas memburu = hantu sudah dekat. Bila tertangkap, rumah berikutnya menyesuaikan kemampuanmu (DDA).", 20, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(1200f, 60f), UIKit.Faint, FontKind.Body, new Vector2(0.5f, 1f));
+            UIKit.Label(p, "Note", "Lampu berkedip & napas memburu = hantu sudah dekat. Bila kamu sering tertangkap, rumah berikutnya lebih mudah dan kamu mendapat bantuan (DDA).", 20, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(1200f, 60f), UIKit.Faint, FontKind.Body, new Vector2(0.5f, 1f));
         }
 
         void PageHints(Transform p)

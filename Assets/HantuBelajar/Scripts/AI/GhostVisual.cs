@@ -71,7 +71,7 @@ namespace HantuBelajar
         public void Tick(GhostState s, bool see, float speed01, float dt)
         {
             float t = Time.time + t0;
-            Color target = s == GhostState.Kejar ? new Color(1f, 0.12f, 0.08f) : (s == GhostState.Hadang || s == GhostState.Jaga) ? new Color(0.75f, 0.3f, 1f) :
+            Color target = s == GhostState.Mundur ? new Color(0.9f, 0.97f, 1f) : s == GhostState.Kejar ? new Color(1f, 0.12f, 0.08f) : (s == GhostState.Hadang || s == GhostState.Jaga) ? new Color(0.75f, 0.3f, 1f) :
                            (s == GhostState.Cari || s == GhostState.Periksa || s == GhostState.Selidiki) ? new Color(1f, 0.65f, 0.15f) : new Color(0.55f, 0.75f, 1f);
             eyeCol = Color.Lerp(eyeCol, target, 1f - Mathf.Exp(-dt * 5f));
             eyeMat.SetColor("_EmissionColor", eyeCol * (6f + lunge * 6f));

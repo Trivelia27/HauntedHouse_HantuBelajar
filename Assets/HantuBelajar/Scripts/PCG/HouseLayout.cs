@@ -19,6 +19,7 @@ namespace HantuBelajar
         public int relicCount = 3;             // relik yang harus dikumpulkan
         public int hidingSpots = 7;            // lemari + kolong ranjang
         public int batteries = 3;              // baterai senter
+        public int bottles = 2;                // botol pengalih (dilempar untuk memancing hantu)
         public float propDensity = 0.35f;      // kepadatan perabot
         public int lockedRooms = 1;            // ruang terkunci (butuh kunci)
         public int relicSpotDist = 3;          // jarak maks relik ke tempat sembunyi terdekat (sel); 0 = bebas
@@ -76,7 +77,7 @@ namespace HantuBelajar
         public Vector3Int start, exitNode, ghostStart;
         public int exitDir, lockedRoom = -1;
         public Placed key;
-        public List<Placed> spots = new List<Placed>(), relics = new List<Placed>(), batteries = new List<Placed>(), props = new List<Placed>();
+        public List<Placed> spots = new List<Placed>(), relics = new List<Placed>(), batteries = new List<Placed>(), props = new List<Placed>(), bottles = new List<Placed>();
         public bool valid;
         public int loops, rejectedPlacements, reachable, freeCells, relicSpotMax, relicSpotRelax;
         public string hash = "-", failReason = "";

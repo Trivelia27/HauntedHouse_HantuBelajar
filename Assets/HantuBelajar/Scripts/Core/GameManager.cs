@@ -83,7 +83,7 @@ namespace HantuBelajar
 
         void StartNewInternal()
         {
-            houseNo = 0; dda.d = 0.4f; dda.Ps = 0.5f; dda.Apply();
+            houseNo = 0; dda.d = 0.4f; dda.Ps = 0.5f; dda.caughtStreak = 0; dda.Apply();
             seed = Random.Range(1000, 99999);
             NextHouseInternal();
         }
@@ -112,6 +112,7 @@ namespace HantuBelajar
         {
             seed = s;
             if (house != null) Destroy(house.gameObject);
+            beaconSpot = null; beaconT = 0f;
             Lamp.All.Clear();
             player.ForceUnhide();
             PcgParams p = dda.MakePcg(seed);
@@ -160,6 +161,7 @@ namespace HantuBelajar
                 else
                     ui.ShowIntro("RUMAH #" + houseNo, new[] { layout.floors > 1 ? "2 LANTAI" : "1 LANTAI", RelicsNeeded + " RELIK", layout.lockedRoom >= 0 ? "RUANG DIGEMBOK" : null, "KESULITAN " + dda.Label }, 4.2f);
             }
+            if (dda.AssistSleep >= 1f) Toast("Bantuan: hantu tidur " + Mathf.RoundToInt(dda.AssistSleep) + " dtk lebih lama", "Kamu sering tertangkap - gunakan waktu ini untuk bersiap", "clock", UIKit.Cold);
             bool studyTut = Playtest.Active && Playtest.I.phase == Playtest.Phase.Latihan;
             ui.hud.BeginHouse(Playtest.Active ? studyTut : !TestMode && !HUD.TutDone, Playtest.Active ? studyTut : houseNo == 1);
             if (Playtest.Active) Playtest.I.OnHouseStarted();
@@ -222,6 +224,7 @@ namespace HantuBelajar
                     if (!player.hidden) GhostMemory.RecordPos(layout, player.node, Time.deltaTime);   // jalur yang dilalui, bukan tempat diam bersembunyi
                     Telemetry.Tick(this, Time.deltaTime);
                     LearningProbe.Tick(player);
+                    UpdateBeacon(Time.deltaTime);
                     if (Input.GetKeyDown(KeyCode.Escape) && !TestMode) { Pause(); break; }
                     if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked && !TestMode) Lock(true);
                     DevKeys();
@@ -248,6 +251,41 @@ namespace HantuBelajar
             if (Input.GetKeyDown(KeyCode.F5)) { ghost.frozen = !ghost.frozen; Toast(ghost.frozen ? "Hantu dibekukan (demo)" : "Hantu aktif lagi"); }
             if (Input.GetKeyDown(KeyCode.F6) && !player.hidden) { ghost.SummonAndChase(3); Toast("Demo: hantu dipanggil dan mengejar!"); }
             if (Input.GetKeyDown(KeyCode.F9)) { GhostMemory.Reset(); Toast("Memori hantu dihapus"); }
+        }
+
+        // ------------------------------------------------------------------ bantuan DDA: penanda tempat sembunyi terdekat saat dikejar
+        HidingSpot beaconSpot; float beaconT;
+        public HidingSpot BeaconSpot { get { return beaconSpot; } }
+
+        void UpdateBeacon(float dt)
+        {
+            bool want = dda.AssistBeacon && ghost != null && ghost.state == GhostState.Kejar && !ghost.frozen && !player.hidden;
+            if (!want)
+            {
+                if (beaconSpot != null) { beaconSpot.SetBeacon(false); beaconSpot = null; }
+                return;
+            }
+            beaconT -= dt;
+            if (beaconT > 0f && beaconSpot != null && !beaconSpot.occupied) return;
+            beaconT = 0.5f;
+            int[] d = layout.Distances(player.node, false, false);
+            HidingSpot best = null; int bd = int.MaxValue;
+            foreach (HidingSpot s in house.spots)
+            {
+                if (s == null || s.occupied) continue;
+                int v = layout.Dist(d, s.frontNode);
+                if (v < 0 || v > 8) continue;
+                if (ghost.DistanceTo(s.exitPos) < 3f) continue;            // jangan menuntun ke arah hantu
+                if (v < bd) { bd = v; best = s; }
+            }
+            if (best == beaconSpot) return;
+            if (beaconSpot != null) beaconSpot.SetBeacon(false);
+            beaconSpot = best;
+            if (best != null)
+            {
+                best.SetBeacon(true);
+                if (ui != null) ui.hud.Hint("beacon", "Bantuan: tempat sembunyi terdekat bercahaya BIRU saat kamu dikejar.", "hide");
+            }
         }
 
         public void Lock(bool on)
@@ -328,7 +366,7 @@ namespace HantuBelajar
             {
                 time = houseTime, relics = relicsFound, relicsNeed = RelicsNeeded, chases = dda.chasesHouse, hides = dda.hidesHouse,
                 dFrom = dAtStart, dTo = dda.d, label = dda.Label,
-                next = "Rumah berikutnya: " + nx.floors + " lantai  ·  " + nx.hidingSpots + " tempat sembunyi  ·  " + nx.batteries + " baterai  ·  " + nx.relicCount + " relik" +
+                next = "Rumah berikutnya: " + nx.floors + " lantai  ·  " + nx.hidingSpots + " tempat sembunyi  ·  " + nx.batteries + " baterai  ·  " + nx.bottles + " botol  ·  " + nx.relicCount + " relik" +
                        (dda.d > dAtStart + 0.005f ? "   -   hantu makin peka dan cepat" : dda.d < dAtStart - 0.005f ? "   -   hantu lebih lambat dan kurang peka" : "   -   tingkat kesulitan tetap"),
             };
         }

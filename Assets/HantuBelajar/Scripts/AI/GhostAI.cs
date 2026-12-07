@@ -3,11 +3,16 @@ using UnityEngine;
 
 namespace HantuBelajar
 {
-    public enum GhostState { Patroli, Hadang, Selidiki, Kejar, Cari, Periksa, Muncul, Jaga }
+    public enum GhostState { Patroli, Hadang, Selidiki, Kejar, Cari, Periksa, Muncul, Jaga, Mundur }
 
     /// <summary>
     /// Hantu = Finite State Machine. Keputusan di tiap state memakai data belajar (GhostMemory) dan parameter DDA.
     /// Gerak memakai A* pada graf node rumah (termasuk tangga); hantu menembus pintu terkunci & perabot.
+    /// Tambahan:
+    ///  - Mundur: senter fokus yang menyorot wajahnya cukup lama membuatnya silau lalu menjauh; makin sering, makin tahan (terbiasa).
+    ///  - Pancingan: suara botol pecah diselidiki atau diabaikan menurut Thompson sampling dari memori "pancingan".
+    ///  - Pengatur ketegangan: kejaran terlalu lama / ketegangan memuncak -> fase reda (menjauh, tidak muncul mendadak, pendengaran turun).
+    ///  - Anti-berulang: patroli menghindari ruangan yang baru dilewati; hadang & jaga tidak diulang di titik yang sama dalam waktu dekat.
     /// </summary>
     public class GhostAI : MonoBehaviour
     {
@@ -21,6 +26,26 @@ namespace HantuBelajar
         public int catches, checksMade;
         public bool holdSleep;          // panduan awal: hantu tetap tidur sampai pemain siap
         HidingSpot guardSpot; float guardT;
+        // silau & mundur
+        public float glare01;                // kemajuan silau 0..1 (untuk HUD)
+        public int repelsThisHouse;
+        float glareT, repelReadyAt, mundurT;
+        // ketegangan & reda
+        public float tension, chaseT;
+        float relaxUntil;
+        bool appearFar;
+        // pancingan botol
+        public float baitIgnoredAt = -99f, lastBaitTheta = -1f;
+        bool baitPending;
+        // anti-berulang
+        readonly List<(Vector3Int, float)> recentAmbush = new List<(Vector3Int, float)>();
+        HidingSpot lastGuard; float lastGuardT = -99f, roomTick; int curRoomId = -1;
+
+        public bool Relaxing { get { return Time.time < relaxUntil; } }
+        public float RelaxLeft { get { return Mathf.Max(0f, relaxUntil - Time.time); } }
+        public float RepelReadyIn { get { return Mathf.Max(0f, repelReadyAt - Time.time); } }
+        /// <summary>Detik sorotan yang dibutuhkan: dasar dari DDA, bertambah 35% tiap kali diusir di rumah ini dan 8% per kebiasaan senter lintas rumah.</summary>
+        public float GlareNeed { get { return D.glareTime * (1f + 0.35f * repelsThisHouse) * (1f + 0.08f * Mathf.Min(6f, GhostMemory.flashHabit)); } }
 
         HouseLayout L; HouseInstance H; PlayerController pl;
         int pathIdx;
@@ -60,12 +85,17 @@ namespace HantuBelajar
             transform.rotation = Quaternion.identity;
             state = GhostState.Patroli; path.Clear(); queue.Clear(); inspecting = null; stateTime = 0f; unseenTime = 0f;
             roomVisit.Clear(); frozen = false; fadingOut = false; fadeT = 0f; vis.SetAlpha(1f);
-            graceUntil = Time.time + D.awakeDelay; lastCheckChance = -1f; searchInfo = ""; checksMade = 0; catchT = 0f;
+            float sleep = D.awakeDelay + GameManager.I.dda.AssistSleep;        // bantuan DDA: tidur lebih lama
+            graceUntil = Time.time + sleep; lastCheckChance = -1f; searchInfo = ""; checksMade = 0; catchT = 0f;
+            glare01 = glareT = 0f; repelsThisHouse = 0; repelReadyAt = 0f; mundurT = 0f;
+            tension = 0f; chaseT = 0f; relaxUntil = 0f; appearFar = false;
+            baitPending = false; baitIgnoredAt = -99f; lastBaitTheta = -1f;
+            recentAmbush.Clear(); lastGuard = null; lastGuardT = -99f; curRoomId = -1;
             lastFramePos = transform.position; stuckPos = transform.position; stuckT = 0f;
             if (moveSrc.clip != null && !moveSrc.isPlaying) moveSrc.Play();
             if (whisper.clip != null && !whisper.isPlaying) whisper.Play();
             vis.SetAlpha(0f); asleep = true; holdSleep = false; guardSpot = null;
-            decision = "Tertidur... bangun dalam " + D.awakeDelay.ToString("0") + " dtk";
+            decision = "Tertidur... bangun dalam " + sleep.ToString("0") + " dtk" + (GameManager.I.dda.AssistSleep >= 1f ? " (bantuan +" + GameManager.I.dda.AssistSleep.ToString("0") + ")" : "");
         }
         bool asleep;
 
@@ -115,13 +145,16 @@ namespace HantuBelajar
             Perceive();
             if (canSee) { unseenTime = 0f; lastSeenPos = pl.transform.position; lastKnownNode = pl.node; }
             else unseenTime = pl.hidden ? Mathf.Min(unseenTime + dt, D.pressureTime * 0.5f) : unseenTime + dt;   // saat pemain bersembunyi hantu tidak "merasakan" apa pun
+            UpdateTension(dt);
+            TrackRoom(dt);
+            UpdateGlare(dt);
 
             switch (state)
             {
                 case GhostState.Patroli:
                 case GhostState.Hadang:
                     if (canSee) { StartChase(); break; }
-                    if (unseenTime > D.pressureTime && !pl.hidden && PathDistToPlayer() > 9) { BeginAppear(); break; }
+                    if (unseenTime > D.pressureTime && !pl.hidden && !Relaxing && PathDistToPlayer() > 9) { BeginAppear(); break; }
                     if (Follow(D.patrolSpeed))
                     {
                         linger -= dt;
@@ -135,7 +168,11 @@ namespace HantuBelajar
                     {
                         linger -= dt;
                         LookAround(dt);
-                        if (linger <= 0f) BeginSearch(lastKnownNode, "Tidak terlihat apa-apa, mulai menggeledah", false);
+                        if (linger <= 0f)
+                        {
+                            if (baitPending) { baitPending = false; GhostMemory.RecordBait(true); }   // suara botol tapi tidak ada siapa-siapa
+                            BeginSearch(lastKnownNode, "Tidak terlihat apa-apa, mulai menggeledah", false);
+                        }
                     }
                     break;
                 case GhostState.Kejar:
@@ -148,6 +185,7 @@ namespace HantuBelajar
                             FaceTo(canSee ? pl.transform.position : lastSeenPos, dt * 2f);
                             break;
                         }
+                        chaseT += dt;
                         if (!canSee) lost += dt; else lost = 0f;
                         repath -= dt;
                         if (repath <= 0f) { repath = 0.35f; SetPathTo(canSee ? pl.node : lastKnownNode); }
@@ -157,8 +195,15 @@ namespace HantuBelajar
                         else if (Follow(D.chaseSpeed) && !canSee) MoveDirect(lastSeenPos, D.chaseSpeed);
                         speed01 = 1f;
                         if (lost > D.loseTime) BeginSearch(lastKnownNode, "Kehilangan jejak - menggeledah sekitar posisi terakhir", false);
+                        else if (chaseT > D.chaseLimit) BeginRelax("Kejaran " + chaseT.ToString("0") + " dtk tanpa hasil (batas " + D.chaseLimit.ToString("0") + ") -> menyerah, menghilang, lalu reda", true);
                         break;
                     }
+                case GhostState.Mundur:
+                    mundurT -= dt;
+                    vis.SetAlpha(0.62f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 9f)));     // berkedip silau
+                    if (Follow(D.chaseSpeed * 0.85f)) LookAround(dt);
+                    if (mundurT <= 0f) { vis.SetAlpha(1f); PickPatrol(); }
+                    break;
                 case GhostState.Cari:
                     if (canSee) { StartChase(); break; }
                     if (inspecting == null && queue.Count > 0)
@@ -216,14 +261,14 @@ namespace HantuBelajar
                     else
                     {
                         vis.SetAlpha(fadeT / 0.9f);
-                        if (fadeT >= 0.9f) { vis.SetAlpha(1f); unseenTime = 0f; bool w = waking; waking = false; PickPatrol(!w); }
+                        if (fadeT >= 0.9f) { vis.SetAlpha(1f); unseenTime = 0f; bool w = waking, far = appearFar; waking = false; appearFar = false; PickPatrol(!w && !far); }
                     }
                     break;
             }
             if (state != GhostState.Kejar) speed01 = state == GhostState.Periksa || state == GhostState.Muncul ? 0f : 0.45f;
 
             // tangkap
-            if (state != GhostState.Muncul && !pl.hidden && !pl.inputLocked)
+            if (state != GhostState.Muncul && state != GhostState.Mundur && !pl.hidden && !pl.inputLocked)
             {
                 Vector3 d = pl.transform.position - transform.position;
                 bool touching = Mathf.Abs(d.y) < 1.3f && G.Flat(d).magnitude < 1.15f;
@@ -277,9 +322,9 @@ namespace HantuBelajar
 
         public void HearNoise(Vector3 pos, float radius)
         {
-            if (L == null || frozen || asleep || radius <= 0f || state == GhostState.Kejar || state == GhostState.Periksa || state == GhostState.Muncul) return;
+            if (L == null || frozen || asleep || radius <= 0f || state == GhostState.Kejar || state == GhostState.Periksa || state == GhostState.Muncul || state == GhostState.Mundur) return;
             if (Time.time < graceUntil) return;
-            float r = radius * D.hearingMult;
+            float r = radius * D.hearingMult * (Relaxing ? 0.6f : 1f);
             float dist = Vector3.Distance(pos, transform.position);
             if (Mathf.Abs(pos.y - transform.position.y) > 1.5f) r *= 0.4f;
             if (dist > r) return;
@@ -289,11 +334,136 @@ namespace HantuBelajar
             heardT = 2f;
             if (!same)
             {
+                baitPending = false;
                 SetPathTo(heard);
                 linger = 2.0f;
                 SetState(GhostState.Selidiki, "Mendengar langkah kaki (" + dist.ToString("0") + " m, radius " + r.ToString("0.0") + " m)");
                 // pemberitahuan "hantu mendengar sesuatu" ditampilkan HUD sebagai indikator kewaspadaan (tidak berulang tiap langkah)
             }
+        }
+
+        /// <summary>
+        /// Suara botol pecah. Hantu mengambil sampel theta ~ Beta(pancingan); bila theta &gt; 0,5 (dan bobot belajar DDA mengizinkan)
+        /// suara diabaikan karena dicurigai pancingan, selain itu diselidiki. Hasil penyelidikan memperbarui memori pancingan.
+        /// </summary>
+        public void HearBait(Vector3 pos, float radius)
+        {
+            if (L == null || frozen || asleep || Time.time < graceUntil) return;
+            if (state == GhostState.Kejar || state == GhostState.Muncul || state == GhostState.Mundur || state == GhostState.Periksa) return;
+            float r = radius * D.hearingMult * (Relaxing ? 0.6f : 1f);
+            if (Mathf.Abs(pos.y - transform.position.y) > 1.5f) r *= 0.5f;
+            float dist = Vector3.Distance(pos, transform.position);
+            if (dist > r) return;
+            float theta = GhostMemory.SampleBait();
+            lastBaitTheta = theta;
+            if (theta > 0.5f && Random.value < 0.25f + 0.75f * D.learnWeight)
+            {
+                baitIgnoredAt = Time.time;
+                decision = "Mengabaikan suara botol pecah - curiga pancingan (sampel theta = " + theta.ToString("0.00") + ", P = " + GhostMemory.BaitMean.ToString("0.00") + ")";
+                GhostMemory.Feed("Mengabaikan suara botol: curiga pancingan (theta = " + theta.ToString("0.00") + ")");
+                Telemetry.Event("pancingan_diabaikan", theta.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                return;
+            }
+            Vector3Int n = FreeNear(L.NodeAt(pos));
+            lastKnownNode = n; heardT = 2f; baitPending = true;
+            queue.Clear(); inspecting = null; guardSpot = null;
+            SetPathTo(n); linger = 3f;
+            SetState(GhostState.Selidiki, "Mendengar botol pecah (" + dist.ToString("0") + " m) -> menyelidiki (theta = " + theta.ToString("0.00") + ", P(pancingan) = " + GhostMemory.BaitMean.ToString("0.00") + ")");
+            Telemetry.Event("pancingan_diselidiki", theta.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        Vector3Int FreeNear(Vector3Int n)
+        {
+            if (L.In(n) && !L.Blocked(n)) return n;
+            for (int rad = 1; rad <= 2; rad++)
+                for (int dx = -rad; dx <= rad; dx++)
+                    for (int dy = -rad; dy <= rad; dy++)
+                    {
+                        Vector3Int m = new Vector3Int(n.x + dx, n.y + dy, n.z);
+                        if (L.In(m) && !L.Blocked(m)) return m;
+                    }
+            return lastKnownNode;
+        }
+
+        // ------------------------------------------------------------------ silau senter -> mundur
+        void UpdateGlare(float dt)
+        {
+            bool on = false;
+            if (state != GhostState.Muncul && state != GhostState.Mundur && vis.Alpha > 0.5f && pl.focusBeam && !pl.hidden && Time.time >= repelReadyAt)
+            {
+                Vector3 head = pl.HeadPos, face = FacePos - Vector3.up * 0.25f;
+                Vector3 to = face - head;
+                if (to.magnitude < 10f && Vector3.Angle(pl.cam.transform.forward, to) < 12f && !Physics.Linecast(head, face, ~(1 << 2), QueryTriggerInteraction.Ignore)) on = true;
+            }
+            glareT = on ? glareT + dt : Mathf.Max(0f, glareT - dt * 1.5f);
+            float need = GlareNeed;
+            glare01 = Mathf.Clamp01(glareT / need);
+            if (glareT >= need) BeginRetreat(need);
+        }
+
+        void BeginRetreat(float need)
+        {
+            repelsThisHouse++;
+            glareT = 0f; glare01 = 0f;
+            mundurT = D.retreatTime; repelReadyAt = Time.time + D.retreatTime + D.repelCooldown;
+            windupT = 0f; queue.Clear(); inspecting = null; guardSpot = null; baitPending = false;
+            pl.battery = Mathf.Max(0f, pl.battery - 6f);                       // sorotan kuat menguras baterai
+            tension = Mathf.Clamp01(tension + 0.2f);
+            GhostMemory.RecordRepel();
+            // titik mundur: 6-12 langkah dari pemain, diutamakan yang dekat hantu (tidak perlu melewati pemain)
+            Vector3Int me = L.NodeAt(transform.position);
+            int[] dp = L.Distances(pl.node, true, true), dg = L.Distances(me, true, true);
+            Vector3Int best = L.ghostStart; float bs = float.MinValue;
+            int dMe = L.Dist(dp, me);
+            for (int i = 0; i < dp.Length; i++)
+            {
+                if (dp[i] < 0 || dg[i] < 0) continue;
+                Vector3Int n = L.FromIdx(i);
+                if (L.Blocked(n)) continue;
+                // "lurus menjauh": jalur terpendek pemain->titik melewati hantu, jadi hantu tidak perlu melintasi pemain
+                bool away = dMe >= 0 && dp[i] >= dg[i] + dMe - 1;
+                float sc = (dp[i] >= 6 && dp[i] <= 12 ? 100f : 0f) + (away ? 60f : 0f) + dp[i] - dg[i] * 0.6f + Random.value * 2f;
+                if (sc > bs) { bs = sc; best = n; }
+            }
+            SetPathTo(best);
+            AudioDirector.I.Repel(FacePos);
+            Telemetry.Event("hantu_mundur", repelsThisHouse.ToString());
+            SetState(GhostState.Mundur, "Silau sorotan senter -> mundur " + D.retreatTime.ToString("0") + " dtk (sorotan ke-" + repelsThisHouse + ", butuh " + need.ToString("0.0") + " dtk; makin terbiasa)");
+            GameManager.I.Toast("Hantu silau dan mundur!", "Sorotan fokus menguras baterai - dan ia makin terbiasa setiap kali", "flash", UIKit.Cold);
+        }
+
+        // ------------------------------------------------------------------ ketegangan & reda
+        void UpdateTension(float dt)
+        {
+            float gd = DistanceTo(pl.transform.position);
+            if (state == GhostState.Kejar) tension += dt / 14f * (1f + Mathf.Clamp01(1f - gd / 6f));
+            else if (canSee) tension += dt / 25f;
+            else tension -= dt / (Relaxing ? 12f : 35f);
+            tension = Mathf.Clamp01(tension);
+        }
+
+        /// <summary>Fase reda: hantu menjauh dari pemain, tidak muncul mendadak, pendengarannya turun. vanish = menghilang lalu muncul jauh.</summary>
+        void BeginRelax(string why, bool vanish)
+        {
+            relaxUntil = Time.time + D.relaxTime;
+            tension = Mathf.Min(tension, 0.5f);
+            queue.Clear(); inspecting = null; guardSpot = null; baitPending = false;
+            Telemetry.Event("reda", vanish ? "menyerah" : "tegang");
+            if (vanish)
+            {
+                appearFar = true; fadingOut = true; fadeT = 0f; path.Clear(); pathIdx = 0;
+                SetState(GhostState.Muncul, why);
+            }
+            else { decision = why; PickPatrol(); }
+        }
+
+        void TrackRoom(float dt)
+        {
+            roomTick -= dt;
+            if (roomTick > 0f) return;
+            roomTick = 0.5f;
+            Room r = L.RoomAt(L.NodeAt(transform.position));
+            if (r != null) { roomVisit[r.id] = Time.time; curRoomId = r.id; }
         }
 
         public void OnPlayerHid(HidingSpot s)
@@ -304,7 +474,8 @@ namespace HantuBelajar
         // ------------------------------------------------------------------ keputusan
         void StartChase()
         {
-            if (state != GhostState.Kejar) { AudioDirector.I.Stinger(); GameManager.I.dda.OnChaseStart(); windupT = D.chaseWindup; }
+            if (baitPending) { baitPending = false; GhostMemory.RecordBait(false); }     // pemain memang ada di dekat suara
+            if (state != GhostState.Kejar) { AudioDirector.I.Stinger(); GameManager.I.dda.OnChaseStart(); windupT = D.chaseWindup; chaseT = 0f; relaxUntil = 0f; }
             lastKnownNode = pl.node; lastSeenPos = pl.transform.position; lost = 0f; repath = 0f;
             SetState(GhostState.Kejar, "Melihat pemain -> KEJAR");
         }
@@ -362,6 +533,7 @@ namespace HantuBelajar
         /// </summary>
         void AfterSearch()
         {
+            if (tension >= 0.85f) { BeginRelax("Ketegangan memuncak (" + tension.ToString("0.00") + ") -> fase reda " + D.relaxTime.ToString("0") + " dtk", false); return; }
             if (Random.value < D.learnWeight)
             {
                 HidingSpot s = PickGuardSpot(searchCenter, 6);
@@ -386,7 +558,7 @@ namespace HantuBelajar
 
         void BeginGuard(HidingSpot s, string why)
         {
-            guardSpot = s; guardT = D.guardTime;
+            guardSpot = s; guardT = D.guardTime; lastGuard = s; lastGuardT = Time.time;
             SetPathTo(GuardNode(s));
             SetState(GhostState.Jaga, why);
         }
@@ -412,19 +584,27 @@ namespace HantuBelajar
 
         void PickPatrol(bool towardPlayer = false)
         {
+            if (Relaxing) { PatrolAway(); return; }
             float r = Random.value;
             if (!towardPlayer && r > D.explore && Random.value < D.learnWeight && GhostMemory.PickAmbush(L, Mathf.Lerp(0.6f, 0.15f, D.learnWeight), out Vector3Int amb, out float share))
             {
-                SetPathTo(amb); linger = Random.Range(4f, 7f);
-                LearningProbe.OnAmbush(L, amb);
-                SetState(GhostState.Hadang, "Menghadang di jalur favoritmu (" + L.FloorName(amb.z) + ", panas " + (share * 100f).ToString("0") + "%)");
-                return;
+                // anti-berulang: titik hadang yang sama (+-2 sel) tidak dipakai lagi dalam 45 dtk
+                recentAmbush.RemoveAll(e => Time.time - e.Item2 > 45f);
+                bool repeat = recentAmbush.Exists(e => e.Item1.z == amb.z && Mathf.Abs(e.Item1.x - amb.x) + Mathf.Abs(e.Item1.y - amb.y) <= 2);
+                if (!repeat)
+                {
+                    recentAmbush.Add((amb, Time.time));
+                    SetPathTo(amb); linger = Random.Range(4f, 7f);
+                    LearningProbe.OnAmbush(L, amb);
+                    SetState(GhostState.Hadang, "Menghadang di jalur favoritmu (" + L.FloorName(amb.z) + ", panas " + (share * 100f).ToString("0") + "%)");
+                    return;
+                }
             }
             if (!towardPlayer && Random.value < D.learnWeight * 0.3f)
             {
-                // berjaga dekat tempat sembunyi favorit (kebiasaan lintas rumah + rumah ini)
+                // berjaga dekat tempat sembunyi favorit (kebiasaan lintas rumah + rumah ini); tempat yang sama tidak dijaga lagi dalam 60 dtk
                 HidingSpot fav = PickGuardSpot(default, 0);
-                if (fav != null && GhostMemory.Mean(fav) >= 0.45f) { LearningProbe.OnGuard(L, H, fav, default, 0, pl); BeginGuard(fav, "Berjaga dekat tempat sembunyi favoritmu: " + fav.KindName + " #" + fav.id + " (E[theta] = " + GhostMemory.Mean(fav).ToString("0.00") + ")"); return; }
+                if (fav != null && GhostMemory.Mean(fav) >= 0.45f && !(fav == lastGuard && Time.time - lastGuardT < 60f)) { LearningProbe.OnGuard(L, H, fav, default, 0, pl); BeginGuard(fav, "Berjaga dekat tempat sembunyi favoritmu: " + fav.KindName + " #" + fav.id + " (E[theta] = " + GhostMemory.Mean(fav).ToString("0.00") + ")"); return; }
             }
             if (towardPlayer && !pl.hidden)
             {
@@ -435,10 +615,12 @@ namespace HantuBelajar
             }
             // patroli: ruangan yang paling lama tidak dikunjungi (dengan sedikit acak)
             Room best = null; float bs = float.MaxValue;
+            Room here = L.RoomAt(L.NodeAt(transform.position));
+            if (here != null) curRoomId = here.id;
             foreach (Room rm in L.rooms)
             {
                 roomVisit.TryGetValue(rm.id, out float t);
-                float s = t + Random.value * 25f;
+                float s = t + Random.value * 25f + (rm.id == curRoomId ? 1e6f : 0f);     // jangan memilih ruangan tempat ia sedang berada
                 if (s < bs && rm.Area > 0) { bs = s; best = rm; }
             }
             if (best == null) best = L.rooms[0];
@@ -446,6 +628,25 @@ namespace HantuBelajar
             Vector3Int target = RandomFree(best);
             SetPathTo(target); linger = Random.Range(1f, 2.5f);
             SetState(GhostState.Patroli, "Patroli ke " + HouseGenerator.RoomName(best.type) + " (" + L.FloorName(best.floor) + ")");
+        }
+
+        /// <summary>Patroli saat fase reda: ke ruangan yang jauh dari pemain.</summary>
+        void PatrolAway()
+        {
+            int[] dp = L.Distances(pl.node, true, true);
+            Room best = null; float bs = float.MinValue;
+            foreach (Room rm in L.rooms)
+            {
+                if (rm.Area <= 0) continue;
+                Vector3Int c = G.N(rm.floor, new Vector2Int(rm.rect.x + rm.rect.width / 2, rm.rect.y + rm.rect.height / 2));
+                int v = L.Dist(dp, c);
+                float sc = (v < 0 ? 0f : v) + Random.value * 3f;
+                if (sc > bs) { bs = sc; best = rm; }
+            }
+            if (best == null) best = L.rooms[0];
+            roomVisit[best.id] = Time.time;
+            SetPathTo(RandomFree(best)); linger = Random.Range(2f, 4f);
+            SetState(GhostState.Patroli, "Fase reda (" + RelaxLeft.ToString("0") + " dtk): menjauh ke " + HouseGenerator.RoomName(best.type) + " (" + L.FloorName(best.floor) + ")");
         }
 
         Vector3Int RandomFree(Room r)
@@ -482,9 +683,16 @@ namespace HantuBelajar
         {
             int[] d = L.Distances(pl.hidden ? lastKnownNode : pl.node, true, true);
             List<Vector3Int> c = new List<Vector3Int>();
+            int lo = 5, hi = 9;
+            if (appearFar)
+            {
+                // fase reda: muncul di sepertiga terjauh dari pemain
+                int max = 0; for (int i = 0; i < d.Length; i++) max = Mathf.Max(max, d[i]);
+                lo = Mathf.Max(6, max * 2 / 3); hi = max;
+            }
             for (int i = 0; i < d.Length; i++)
             {
-                if (d[i] < 5 || d[i] > 9) continue;
+                if (d[i] < lo || d[i] > hi) continue;
                 Vector3Int n = L.FromIdx(i);
                 if (L.Blocked(n)) continue;
                 Vector3 p = G.W(n) + Vector3.up * 1.5f;
@@ -520,6 +728,10 @@ namespace HantuBelajar
         }
 
         public void Teleport(Vector3 p) { transform.position = p; lastFramePos = p; path.Clear(); pathIdx = 0; }
+        public void AfterSearchForTest() { frozen = false; asleep = false; graceUntil = 0f; AfterSearch(); }
+        public void PickPatrolForTest() { frozen = false; asleep = false; graceUntil = 0f; PickPatrol(); }
+        public Vector3 Destination { get { return path.Count > 0 ? path[path.Count - 1] : transform.position; } }
+        public int CurrentRoomId { get { Room r = L.RoomAt(L.NodeAt(transform.position)); return r != null ? r.id : -1; } }
         public void ForceChase() { frozen = false; asleep = false; graceUntil = 0f; vis.SetAlpha(1f); StartChase(); }
         public void WakeForTest() { asleep = false; graceUntil = 0f; waking = false; fadingOut = false; vis.SetAlpha(1f); SetState(GhostState.Patroli, "Uji: bangun"); }
         public void GuardForTest(HidingSpot s) { BeginGuard(s, "Uji: berjaga dekat tempat sembunyi"); }

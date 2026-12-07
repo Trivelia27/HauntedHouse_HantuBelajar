@@ -14,7 +14,7 @@ namespace HantuBelajar
         Mode mode = Mode.Menu;
         AudioSource amb, bed, music, chase, near, menu, heart, sfx;
         float heartT, bedTimer, musicTimer;
-        AudioClip synStep, synStinger, synHeart, synDrone, synPick, synCreak, synRattle, synClick, synScream, synOpen;
+        AudioClip synStep, synStinger, synHeart, synDrone, synPick, synCreak, synRattle, synClick, synScream, synOpen, synGlass, synHiss;
         static AudioClip breath, whisperClip;
         static readonly List<(AudioSource, float, bool)> registered = new List<(AudioSource, float, bool)>();
         System.Random r = new System.Random();
@@ -31,6 +31,8 @@ namespace HantuBelajar
             synRattle = Synth("rattle", 0.5f, (t, i) => Noise() * 0.5f * Mathf.Abs(Mathf.Sin(t * 60f)) * Mathf.Exp(-t * 5f));
             synClick = Synth("click", 0.05f, (t, i) => Noise() * Mathf.Exp(-t * 200f) * 0.4f);
             synScream = Synth("scream", 1.6f, (t, i) => (Mathf.Sin(t * 2f * Mathf.PI * (620f + Mathf.Sin(t * 40f) * 90f)) * 0.35f + Mathf.Sin(t * 2f * Mathf.PI * (931f + Mathf.Sin(t * 33f) * 120f)) * 0.2f + Noise() * 0.35f) * Mathf.Min(1f, t * 20f) * Mathf.Exp(-t * 1.3f));
+            synGlass = Synth("glass", 0.9f, (t, i) => (Noise() * 0.55f * Mathf.Exp(-t * 14f) + (Mathf.Sin(t * 2f * Mathf.PI * 3150f) * 0.18f + Mathf.Sin(t * 2f * Mathf.PI * 4720f) * 0.12f + Mathf.Sin(t * 2f * Mathf.PI * 2260f) * 0.1f) * Mathf.Exp(-t * 7f)) * Mathf.Min(1f, t * 400f));
+            synHiss = Synth("hiss", 1.2f, (t, i) => (Noise() * 0.45f * (0.6f + 0.4f * Mathf.Sin(t * 70f)) + Mathf.Sin(t * 2f * Mathf.PI * (380f - t * 180f)) * 0.25f) * Mathf.Min(1f, t * 30f) * Mathf.Exp(-t * 2.2f));
             amb = Src(true, 0f, true); bed = Src(true, 0f, true); music = Src(true, 0f, true); chase = Src(true, 0f, true); near = Src(true, 0f, true);
             menu = Src(true, 0f, true); heart = Src(false, 1f, false); sfx = Src(false, 1f, false);
             menu.ignoreListenerPause = true; sfx.ignoreListenerPause = true;
@@ -116,6 +118,10 @@ namespace HantuBelajar
         public void Scream() { Play(synScream, 1f); Play(AssetLibrary.Clip("lose"), 0.9f); }
         public void Win() { Play(AssetLibrary.Clip("win") ?? synPick, 0.9f); }
         public void UiHover() { Play(synClick, 0.25f); }
+        /// <summary>Botol pecah (3D, terdengar dari posisinya).</summary>
+        public void Glass(Vector3 p) { PlayAt(synGlass, p, 1f); }
+        /// <summary>Hantu silau oleh senter dan mundur.</summary>
+        public void Repel(Vector3 p) { PlayAt(synHiss, p, 1f); }
 
         public static AudioClip BreathClip()
         {

@@ -10,6 +10,7 @@ namespace HantuBelajar
         public List<HidingSpot> spots = new List<HidingSpot>();
         public List<RelicPickup> relics = new List<RelicPickup>();
         public List<BatteryPickup> batteries = new List<BatteryPickup>();
+        public List<BottlePickup> bottles = new List<BottlePickup>();
         public KeyPickup key;
         public LockedDoor lockedDoor;
         public ExitDoor exit;

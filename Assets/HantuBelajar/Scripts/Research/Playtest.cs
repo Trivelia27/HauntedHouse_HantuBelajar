@@ -84,7 +84,7 @@ namespace HantuBelajar
             GhostMemory.Reset(); GhostMemory.feed.Clear();
             GameManager gm = GameManager.I;
             gm.dda.adaptive = cond == "DDA";
-            gm.dda.d = 0.4f; gm.dda.P = DDAManager.Target; gm.dda.Ps = DDAManager.Target; gm.dda.Apply();
+            gm.dda.d = 0.4f; gm.dda.P = DDAManager.Target; gm.dda.Ps = DDAManager.Target; gm.dda.caughtStreak = 0; gm.dda.Apply();
             gm.StartStudyHouse(p == Phase.Latihan ? SeedLatihan : p == Phase.SesiA ? SeedA : SeedB);
         }
 

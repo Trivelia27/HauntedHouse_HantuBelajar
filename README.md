@@ -23,8 +23,9 @@ Pengaturan URP dari paket Stealth Game dibuat dengan URP yang lebih baru; pengat
 |---|---|
 | WASD / Mouse | bergerak / melihat |
 | Shift / C (Ctrl) | lari / jongkok |
-| F / tahan klik kanan | senter nyala-mati / fokuskan senter (lebih terang & jauh, boros baterai) |
-| E | ambil relik, kunci, baterai; buka gembok; sembunyi / keluar |
+| F / tahan klik kanan | senter nyala-mati / fokuskan senter (lebih terang & jauh, boros baterai; sorot wajah hantu agar ia silau & mundur) |
+| Q | lempar botol kaca (suara pecahannya memancing hantu) |
+| E | ambil relik, kunci, baterai, botol; buka gembok; sembunyi / keluar |
 | M | denah lengkap rumah (kedua lantai + jalur ke tujuan) |
 | Esc | jeda (Lanjutkan, Panduan, Pengaturan, Menu Utama + denah rumah) |
 | F1 | mode presentasi: panel PCG-DDA-AI, state hantu di indikator, memori hantu, hantu & heatmap jalur di peta |
@@ -55,15 +56,19 @@ Pengaturan URP dari paket Stealth Game dibuat dengan URP yang lebih baru; pengat
 3. **Tangga** menghubungkan lantai 1 dan 2 (dipilih dari kandidat, dicek konektivitas BFS).
 4. Ruang awal (ruang tamu) & **pintu keluar** di ruang batas terdalam (kedalaman BFS graf ruangan).
 5. **Lock-and-key**: satu ruang daun dikunci, kuncinya ditempatkan di tempat yang terjangkau tanpa kunci (lebih disukai lantai lain).
-6. Tempat sembunyi (lemari / kolong ranjang), **relik dengan batas jarak ke tempat sembunyi terdekat** (`relicSpotDist`), baterai, dan perabot: generate-and-test (penempatan dibatalkan bila memutus konektivitas).
+6. Tempat sembunyi (lemari / kolong ranjang), **relik dengan batas jarak ke tempat sembunyi terdekat** (`relicSpotDist`), baterai, dan perabot: generate-and-test (penempatan dibatalkan bila memutus konektivitas). **Botol pengalih** (jumlah dari DDA, 4 saat mudah - 1 saat sulit) ditempatkan dengan RNG terpisah sehingga denah, perabot, dan hash rumah sama persis dengan versi tanpa botol.
 7. Validasi (semua sel terhubung, kunci & pintu keluar terjangkau tanpa kunci, tiap lantai punya relik); gagal -> ulang dengan seed turunan, lalu parameter dilonggarkan.
 
 `HouseBuilder` + `Furnish` mengubah data menjadi rumah 3D dari modul paket Haunted House (dinding dua sisi per tipe ruangan, jendela + cahaya bulan, kusen pintu, tangga berpapan samping utuh dengan list anak tangga + balok tepi lubang yang menopang dinding & pagar lantai atas, perabot per tipe ruangan, lampu dinding, perapian menyala, lilin). Karpet, balok plafon, sarang laba-laba, jendela, lukisan, dan lampu dinding tidak pernah ditempatkan di/menutupi lubang tangga. Hasil uji: `Hasil_Eksperimen_PCG.md`.
 
 ### Game AI (`Scripts/AI`)
-- `GhostAI`: **Finite State Machine** Patroli / Hadang / Selidiki / Kejar / Cari / Periksa / Jaga / Muncul, gerak **A\*** pada graf node (termasuk tangga), indra penglihatan (kerucut pandang + raycast; senter menyala = lebih terlihat, ruang gelap & jongkok = sulit terlihat) dan pendengaran (langkah kaki; beda lantai lebih redup).
+- `GhostAI`: **Finite State Machine** Patroli / Hadang / Selidiki / Kejar / Cari / Periksa / Jaga / Muncul / **Mundur**, gerak **A\*** pada graf node (termasuk tangga), indra penglihatan (kerucut pandang + raycast; senter menyala = lebih terlihat, ruang gelap & jongkok = sulit terlihat) dan pendengaran (langkah kaki; beda lantai lebih redup).
 - **Hantu tidak tahu pemain bersembunyi**: pemain di persembunyian tidak terlihat, tidak terdengar, tidak bisa ditangkap, dan tidak pernah ditemukan saat hantu memeriksa tempat itu. Hantu hanya tahu posisi terakhir pemain terlihat; tekanan "muncul dekat pemain" juga berhenti selama pemain bersembunyi.
 - `GhostMemory`: model belajar **probabilistik**. Tiap tempat sembunyi = distribusi **Beta(alfa, beta)** dengan prior dari kebiasaan lintas rumah (hitungan Dirichlet per jenis tempat & tipe ruangan); kebiasaan dicatat setelah pemain keluar dari persembunyian. Hantu memakai **Thompson sampling** (sampel theta ~ Beta) untuk memilih tempat yang diperiksa dan tempat **berjaga** (state Jaga), sehingga belajar tetapi tetap bereksplorasi. Jalur favorit dicatat sebagai heatmap dengan peluruhan; lokasi hadang dipilih dengan softmax.
+- **Mundur (senter mengusir)**: senter fokus yang menyorot wajah hantu (< 10 m, < 12 derajat, tanpa penghalang) selama `glareTime` membuatnya silau lalu menjauh selama `retreatTime` ke titik 6-12 langkah dari pemain, setelah itu kebal selama `repelCooldown`. Tiap sorotan menguras 6% baterai. Hantu **terbiasa**: waktu silau yang dibutuhkan naik 35% per pengusiran di rumah yang sama dan 8% per "kebiasaan senter" lintas rumah (tersimpan di memori, meluruh tiap rumah).
+- **Botol pengalih & belajar pancingan**: suara botol pecah (radius 16 m) diputuskan dengan **Thompson sampling** dari Beta(1 + a, 3 + b) "suara = pancingan". Bila sampel > 0,5 (dan bobot belajar DDA mengizinkan) suara diabaikan; selain itu diselidiki. Tidak menemukan siapa-siapa -> a + 1 (makin curiga); pemain terlihat di sana -> b + 1. Memori ini tersimpan lintas sesi.
+- **Pengatur ketegangan**: ketegangan naik saat dikejar/terlihat dan turun saat tenang. Kejaran tanpa hasil lebih dari `chaseLimit` -> hantu menyerah, menghilang, muncul jauh; ketegangan memuncak setelah menggeledah -> **fase reda** `relaxTime` (patroli ke ruangan jauh, tidak muncul mendadak, pendengaran x0,6, tanpa hadang/jaga).
+- **Anti-berulang**: patroli tidak memilih ruangan tempat hantu sedang berada, titik hadang yang sama (+-2 sel) tidak dipakai lagi dalam 45 dtk, tempat sembunyi yang sama tidak dijaga lagi dalam 60 dtk.
 - Lampu berkedip saat hantu dekat, jumpscare saat tertangkap.
 
 ### Senter (`Scripts/Player`)
@@ -72,7 +77,8 @@ Tangan hanya memegang senter di depan saat senter dipakai: dimatikan (F), batera
 
 ### Dynamic Difficulty Adjustment (`Scripts/DDA`)
 - `DDAManager`: indikator tiap 8 detik -> skor performa **P** (0-1) = tempo relik dibanding jadwal 30% + waktu dikejar 20% + **jauh dari bahaya** 25% (hantu mengejar/melihat pemain, ditimbang jaraknya) + baterai 10% + waktu sembunyi 15%, dikurangi 0,08 per nyaris tertangkap. Saat rumah berakhir ada evaluasi penutup; bila tertangkap P dikurangi 0,5 dan dihitung setara 4 jendela. P dihaluskan (EMA) -> `d += (Ps - 0,62) x 0,1`, dibatasi +0,15 / -0,3 per rumah. Event: tertangkap -0,15, relik +0,03, lolos +0,08. Evaluasi berhenti saat jeda atau hantu dibekukan. Komponen P terlihat di panel F1.
-- `DdaMap`: d -> parameter hantu (kecepatan, pandang, dengar, lama mencari, bobot belajar, lama berjaga, eksplorasi), pengurasan baterai senter, dan parameter PCG rumah berikutnya (jumlah lantai, ukuran, tempat sembunyi, baterai, relik, ruang terkunci, jarak relik-tempat sembunyi, proporsi lampu menyala).
+- `DdaMap`: d -> parameter hantu (kecepatan, pandang, dengar, lama mencari, bobot belajar, lama berjaga, eksplorasi, waktu silau, lama mundur, jeda kebal, lama fase reda, batas kejar), pengurasan baterai senter, dan parameter PCG rumah berikutnya (jumlah lantai, ukuran, tempat sembunyi, baterai, **botol**, relik, ruang terkunci, jarak relik-tempat sembunyi, proporsi lampu menyala).
+- **Bantuan untuk pemain yang kesulitan** (hanya saat DDA aktif): `assist = InverseLerp(0,30, 0,05, d) + 0,35 x (tertangkap beruntun - 1)`, dibatasi 0-1. Efek: hantu tidur `15 x assist` detik lebih lama di awal rumah, stamina pulih `1 + 0,6 x assist` kali lebih cepat dan lebih lambat habis, dan saat `assist >= 0,3` tempat sembunyi terdekat yang aman bercahaya biru ketika pemain dikejar. Tertangkap beruntun direset saat lolos.
 - Eksperimen bot (Pro / Sedang / Lemah, dengan vs tanpa DDA, 192 rumah): `Hasil_Eksperimen_DDA.md` - ringkasan di bagian Penelitian.
 
 Alur integrasi: Performa Pemain -> DDA -> parameter Game AI + parameter PCG -> perubahan gameplay, ditambah memori belajar hantu sebagai adaptasi jangka panjang.
@@ -82,20 +88,22 @@ Tiga alat untuk membuktikan bahwa DDA dan hantu yang belajar benar-benar bekerja
 
 1. **Uji coba pemain** (Menu Utama -> **UJI COBA PEMAIN**) untuk 8-12 peserta. Desain *within-subject*: tiap peserta bermain latihan (dengan panduan awal) lalu **Sesi A** dan **Sesi B** (8 menit), satu memakai DDA dan satu kesulitan tetap. Urutan diseimbangkan otomatis (nomor ganjil DDA dulu) dan disamarkan sebagai "Sesi A/B". Seed rumah, kesulitan awal, dan memori hantu disamakan. Setelah tiap sesi ada kuesioner 8 butir (seru, tegang, kesulitan pas, tingkat kesulitan, frustrasi, mampu, hantu adaptif, ingin main lagi), di akhir ada 3 pertanyaan perbandingan. Semua tercatat otomatis ke `DataUjiCoba/Pxx/` (`rumah.csv`, `kejadian.csv`, `belajar.csv`, `kuesioner.csv`, `perbandingan.csv`, `info.txt`). Simpanan dan memori hantu pemilik komputer dicadangkan lalu dikembalikan. Analisis: **Tools > Hantu Belajar > Analisis Data Uji Coba** -> `Hasil_Uji_Coba.md` (Wilcoxon berpasangan, uji binomial, McNemar, selang 95%, grafik). Panduan lengkap: [`PROTOKOL_UJI_COBA.md`](PROTOKOL_UJI_COBA.md).
 2. **Eksperimen DDA** (bot, 3 profil x DDA/Tetap x 4 replikasi x 8 rumah = 192 rumah, seed berpasangan) -> [`Hasil_Eksperimen_DDA.md`](Hasil_Eksperimen_DDA.md):
-   - DDA menaikkan tingkat lolos Pro 44% -> 66% (Fisher p = 0,13), Sedang 31% -> 47% (p = 0,31), Lemah 0% -> 22% (p = 0,011).
-   - Kesulitan akhir mengikuti keterampilan: Pro 0,39, Sedang 0,23, Lemah 0,21 (semua mulai 0,40).
-   - Rata-rata P per profil bergeser ke target 0,62 dengan DDA (Pro 0,60 -> 0,64, Sedang 0,56 -> 0,59, Lemah 0,45 -> 0,54), tetapi jarak P per rumah ke target belum mengecil (p = 0,68) karena sebaran antar-rumah tetap lebar.
-   - Perbaikan indikator P: versi pertama tidak membedakan rumah yang berakhir tertangkap dari yang lolos (0,71 vs 0,68, p = 0,083) karena penangkapan terjadi tiba-tiba setelah jendela evaluasi yang tenang. Setelah komponen *bahaya* dan evaluasi penutup ditambahkan: 0,50 vs 0,71 (p < 0,001).
+   - Diulang setelah fitur Mundur, bantuan, botol, dan pengatur ketegangan ditambahkan (bot tidak memakai senter fokus maupun botol, jadi yang teruji adalah efek bantuan DDA dan perilaku hantu baru).
+   - DDA menaikkan tingkat lolos Sedang 19% -> 50% (Fisher p = 0,017) dan Lemah 0% -> 16% (p = 0,053); Pro tetap 56% -> 56% (p = 1,00). Kesenjangan Pro - Lemah mengecil 56% -> 41%.
+   - Kesulitan akhir: Pro 0,20, Sedang 0,39, Lemah 0,16 (semua mulai 0,40). Pemain terlemah mendapat kesulitan terendah, tetapi urutan Pro - Sedang tidak sesuai harapan: bot Pro tertangkap 44% rumah dengan DDA dan tiap tangkapan menurunkan d. Dengan hanya 4 replikasi per profil, rata-rata d per rumah masih naik-turun lebar (Pro 0,57 di rumah 3, 0,20 di rumah 8).
+   - Rata-rata P per profil bergeser ke target 0,62 dengan DDA (Pro 0,60 -> 0,66, Sedang 0,54 -> 0,64, Lemah 0,43 -> 0,53), tetapi jarak P per rumah ke target belum mengecil (0,156 vs 0,144, p = 0,59) karena sebaran antar-rumah tetap lebar.
+   - Perbaikan indikator P: versi pertama tidak membedakan rumah yang berakhir tertangkap dari yang lolos (0,71 vs 0,68, p = 0,083) karena penangkapan terjadi tiba-tiba setelah jendela evaluasi yang tenang. Setelah komponen *bahaya* dan evaluasi penutup ditambahkan: 0,48 vs 0,75 (p < 0,001).
 3. **Eksperimen hantu belajar** (bot berkebiasaan 85% memilih lemari vs bot acak, 10 replikasi x 6 rumah, d = 0,60) -> [`Hasil_Eksperimen_Belajar.md`](Hasil_Eksperimen_Belajar.md). Setiap keputusan hantu yang memakai memori dibandingkan dengan pilihan **acak** pada lintasan pemain yang sama (`LearningProbe`, kontrafaktual):
-   - Prediksi tempat sembunyi: keunggulan atas acak +0,107 pada pemain berkebiasaan vs +0,041 pada pemain acak (2,6x, Mann-Whitney p < 0,001).
-   - **Jaga** tepat 65% vs acak 49% (McNemar p = 0,020) hanya pada pemain berkebiasaan; pada pemain acak tidak berbeda.
-   - **Hadang** (belajar dari jalur) tepat 41% vs acak 27% (gabungan, p = 0,010).
+   - Prediksi tempat sembunyi: keunggulan atas acak +0,085 pada pemain berkebiasaan vs +0,017 pada pemain acak (5,1x, Mann-Whitney p < 0,001).
+   - **Hadang** (belajar dari jalur) tepat 48% vs acak 22% (gabungan, McNemar p < 0,001).
+   - **Jaga** tepat 68% vs acak 61% pada pemain berkebiasaan (p = 0,26, tidak signifikan pada data ini; sebelum fitur baru 65% vs 49%, p = 0,02) dan 59% vs 58% pada pemain acak.
 
 Grafik SVG ada di `Analisis/`. Statistik dihitung di C# tanpa pustaka luar (`Stats`: selang Wilson & t, Fisher eksak, Mann-Whitney, Wilcoxon eksak/normal, McNemar eksak, binomial, bootstrap). Bot `AutoPilot` memakai profil keterampilan (persepsi, waktu reaksi, keputusan) dengan navigasi dan penghindar perabot yang sama untuk semua profil.
 
 ## Pengujian otomatis (Tools > Hantu Belajar > Uji)
 - **Screenshot visual** -> `TestOutput/shots/` (semua layar menu, HUD, peta, panduan)
 - **Alur pemain** -> klik tombol UI sungguhan: menu -> panduan -> panduan awal -> peta -> jeda/pengaturan -> kunci & gembok -> menang -> rumah berikutnya -> menu -> lanjutkan
+- **Fitur** -> 29 cek: pemetaan DDA monoton, botol PCG valid & deterministik di 120 rumah (hash denah tidak berubah), bantuan DDA (tidur, stamina, penanda sembunyi; nol pada kondisi kontrol), senter fokus membuat hantu mundur + menguras baterai + hantu makin terbiasa, botol dilempar & pecah, pancingan diabaikan makin sering setelah hantu tertipu, siklus belajar pancingan (selidiki kosong -> a + 1, pemain ada -> b + 1), batas kejar -> menghilang & muncul jauh, fase reda, patroli anti-berulang
 - **Apakah hantu tahu pemain bersembunyi** -> 9 cek (tidak terlihat, tidak ditemukan saat diperiksa, berjaga lalu pergi, heatmap tidak mencatat)
 - **Informasi HUD** -> 17 cek: indikator hantu stabil walau hantu mendengar berkali-kali, tidak ada notifikasi berulang, pesan relik tidak terpotong, notifikasi ditahan saat judul rumah / peta penuh, tidak ada panel yang saling menutupi pada layar 16:9 & 16:10 (termasuk mode presentasi); screenshot di `TestOutput/shots/hud/`
 - **Kerapian tangga** -> 30 rumah: tidak ada benda di ruang lubang tangga, kamera pemain tidak menembus apa pun saat naik, pemain bisa naik/turun di 3 lajur; render sudut pandang pemain + potongan samping + denah di `TestOutput/shots/stairs/`

@@ -133,6 +133,9 @@ namespace HantuBelajar
             // 14. perabot pemblokir
             PlaceProps(L, rng, reserved, p);
 
+            // 14b. botol pengalih - RNG terpisah agar denah, perabot, dan posisi hantu sama dengan versi tanpa botol
+            PlaceBottles(L, new System.Random(seed * 31 + 7), reserved, startRoom, p);
+
             // 15. hantu mulai sejauh mungkin dari pemain
             int[] dist = L.Distances(L.start, true, true);
             int bestScore = -1;
@@ -487,6 +490,33 @@ namespace HantuBelajar
                 Placed b = new Placed { id = L.batteries.Count, f = r.floor, cell = c, room = r.id };
                 L.batteries.Add(b);
                 reserved.Add(b.Node);
+            }
+        }
+
+        /// <summary>Botol pengalih di lantai ruangan yang bisa dimasuki tanpa kunci; tidak di sel yang dipakai benda lain.</summary>
+        static void PlaceBottles(HouseLayout L, System.Random rng, HashSet<Vector3Int> reserved, Room startRoom, PcgParams p)
+        {
+            List<Room> rs = L.rooms.FindAll(r => !r.locked);
+            if (rs.Count == 0) return;
+            // cadangan untuk rumah kecil yang penuh: sel yang bisa dilalui (pintu, depan perabot) boleh dipakai asal tidak menumpuk benda lain
+            HashSet<Vector3Int> items = new HashSet<Vector3Int> { L.start, L.exitNode };
+            foreach (Placed q in L.relics) items.Add(q.Node);
+            foreach (Placed q in L.batteries) items.Add(q.Node);
+            if (L.key != null) items.Add(L.key.Node);
+            foreach (Stair s in L.stairs) { items.Add(s.BottomNode); items.Add(s.LandingNode); }
+            for (int i = 0; i < p.bottles; i++)
+            {
+                // botol pertama di ruang awal supaya pemain cepat mengenalnya
+                Room r = null; Vector2Int c = new Vector2Int(-1, -1);
+                for (int t = 0; t < 16 && c.x < 0; t++)
+                {
+                    r = i == 0 && (t == 0 || t == 8) && startRoom != null ? startRoom : rs[rng.Next(rs.Count)];
+                    c = FreeCell(L, r, t < 8 ? reserved : items, rng, null, 999);
+                }
+                if (c.x < 0) continue;
+                Placed b = new Placed { id = L.bottles.Count, f = r.floor, cell = c, room = r.id };
+                L.bottles.Add(b);
+                reserved.Add(b.Node); items.Add(b.Node);
             }
         }
 

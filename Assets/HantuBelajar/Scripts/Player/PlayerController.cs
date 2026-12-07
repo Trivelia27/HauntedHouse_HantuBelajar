@@ -12,6 +12,10 @@ namespace HantuBelajar
         public HidingSpot spot;
         public Camera cam; public Light flash, spill;
         public bool focusBeam;
+        public bool forceFocus;                 // uji otomatis / demo: fokus senter tanpa klik kanan
+        public int bottles;                     // botol pengalih yang dibawa
+        public const int MaxBottles = 3;
+        public CharacterController CC { get { return cc; } }
         const float FlashIntensity = 34f;
         float focusT, aimDist = 10f; Renderer lensR; Material lensOn, lensOff;
         // tangan pemegang senter: 1 = senter diangkat di depan, 0 = tangan turun (keluar layar) saat senter tidak dipakai
@@ -115,7 +119,7 @@ namespace HantuBelajar
             if (hidden && spot != null) spot.occupied = false;
             hidden = false; spot = null; inputLocked = false;
             cc.enabled = false; transform.position = pos; transform.rotation = Quaternion.Euler(0f, yawDeg, 0f); cc.enabled = true;
-            yaw = yawDeg; pitch = 0f; battery = 100f; stamina = 100f; flashOn = true; crouch = false; hasKey = false; exhausted = false;
+            yaw = yawDeg; pitch = 0f; battery = 100f; stamina = 100f; flashOn = true; crouch = false; hasKey = false; exhausted = false; bottles = 0;
             vel = Vector3.zero; vy = 0f;
             pivot.localPosition = new Vector3(0f, 1.62f, 0f); pivot.localRotation = Quaternion.identity; cam.transform.localRotation = Quaternion.identity;
             flashRig.position = cam.transform.position; flashRig.rotation = cam.transform.rotation;
@@ -136,7 +140,7 @@ namespace HantuBelajar
             // senter: F nyala/mati, tahan klik kanan = fokus (lebih terang & jauh, boros baterai)
             if (playing && !hidden && Input.GetKeyDown(KeyCode.F) && !autopilot) ToggleFlash();
             bool lightOn = flashOn && !hidden && battery > 0f;
-            focusBeam = lightOn && playing && !autopilot && Input.GetMouseButton(1);
+            focusBeam = lightOn && playing && (forceFocus || (!autopilot && Input.GetMouseButton(1)));
             if (flashOn && playing) battery = Mathf.Max(0f, battery - gm.dda.gp.batteryDrain * (focusBeam ? 2.2f : 1f) * dt);
             if (battery <= 0f) { flashOn = false; lightOn = false; }
             flash.enabled = lightOn; spill.enabled = lightOn;
@@ -204,8 +208,9 @@ namespace HantuBelajar
             if (exhausted && stamina > 30f) exhausted = false;
             running = moving && !crouch && wantRun && !exhausted && (inp.z > 0.2f || (autopilot && inp.z > -0.3f));
             float sp = crouch ? CrouchSpeed : running ? Run : Walk;
-            if (running) { stamina = Mathf.Max(0f, stamina - 12f * dt); staminaDelay = 0.8f; }
-            else { staminaDelay -= dt; if (staminaDelay <= 0f) stamina = Mathf.Min(100f, stamina + (moving ? 10f : 16f) * dt); }
+            // bantuan DDA: pemain yang sering tertangkap lebih lambat lelah dan lebih cepat pulih
+            if (running) { stamina = Mathf.Max(0f, stamina - 12f * (1f - 0.25f * gm.dda.assist) * dt); staminaDelay = 0.8f; }
+            else { staminaDelay -= dt; if (staminaDelay <= 0f) stamina = Mathf.Min(100f, stamina + (moving ? 10f : 16f) * gm.dda.AssistStamina * dt); }
             Vector3 target = transform.TransformDirection(inp) * sp;
             vel = Vector3.MoveTowards(vel, target, (moving ? 22f : 30f) * dt);
             bool wasGrounded = cc.isGrounded;
@@ -253,6 +258,7 @@ namespace HantuBelajar
                     if (focus != null) focusPrompt = focus.Prompt(this);
                 }
                 if (focus != null && !autopilot && Input.GetKeyDown(KeyCode.E)) focus.Use(this);
+                if (!autopilot && Input.GetKeyDown(KeyCode.Q)) ThrowBottle();
             }
             UpdateFlashRig(dt);
             UpdateAudio(dt, cc.isGrounded && spd > 0.3f);
@@ -322,6 +328,29 @@ namespace HantuBelajar
                 breath.volume = Mathf.MoveTowards(breath.volume, target * Settings.Sfx, dt * 0.8f);
                 breath.pitch = 0.9f + (1f - stamina / 100f) * 0.35f;
             }
+        }
+
+        /// <summary>Lempar botol ke arah pandangan. Botol pecah saat menabrak sesuatu; suaranya memancing hantu.</summary>
+        public bool ThrowBottle()
+        {
+            if (bottles <= 0 || hidden || transitioning) return false;
+            bottles--;
+            Transform c = cam.transform;
+            Vector3 pos = c.position + c.forward * 0.45f + c.right * 0.12f - Vector3.up * 0.08f;
+            ThrownBottle.Launch(pos, c.forward * 13f + Vector3.up * 2.2f + new Vector3(vel.x, 0f, vel.z) * 0.5f, cc);
+            AudioDirector.I.Click();
+            Telemetry.Event("lempar_botol", bottles.ToString());
+            return true;
+        }
+
+        /// <summary>Uji otomatis: arahkan pandangan ke titik dunia.</summary>
+        public void AimAt(Vector3 p)
+        {
+            Vector3 d = p - HeadPos;
+            yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            pitch = -Mathf.Asin(Mathf.Clamp(d.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            pivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
         public void ToggleFlash()

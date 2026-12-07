@@ -34,6 +34,16 @@ namespace HantuBelajar
                 bp.Build();
                 H.batteries.Add(bp);
             }
+            foreach (Placed b in L.bottles)
+            {
+                GameObject g = new GameObject("Botol_" + b.id);
+                g.transform.SetParent(root, false);
+                g.transform.position = G.W(b.f, b.cell) + Jitter(rng, 0.8f);
+                g.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                BottlePickup bp = g.AddComponent<BottlePickup>();
+                bp.Build();
+                H.bottles.Add(bp);
+            }
             if (L.key != null)
             {
                 GameObject g = new GameObject("Kunci");

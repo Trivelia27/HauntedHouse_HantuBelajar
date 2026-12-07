@@ -25,6 +25,22 @@ namespace HantuBelajar
         public Quaternion insideRot;
         public Transform shakeTarget;
         Vector3 shakeBase; float shake;
+        Light beacon; bool beaconOn;
+
+        /// <summary>Bantuan DDA: tempat sembunyi terdekat bercahaya biru saat pemain yang sering tertangkap sedang dikejar.</summary>
+        public void SetBeacon(bool on)
+        {
+            if (on == beaconOn) return;
+            beaconOn = on;
+            if (on && beacon == null)
+            {
+                GameObject lg = new GameObject("Beacon"); lg.transform.SetParent(transform, false);
+                lg.transform.position = exitPos + Vector3.up * 1.3f;
+                beacon = lg.AddComponent<Light>(); beacon.type = LightType.Point; beacon.color = new Color(0.45f, 0.75f, 1f); beacon.range = 3.4f; beacon.shadows = LightShadows.None;
+            }
+            if (beacon != null) beacon.enabled = on;
+        }
+        public bool BeaconOn { get { return beaconOn; } }
 
         public void Init(Placed p, RoomType rt)
         {
@@ -52,6 +68,7 @@ namespace HantuBelajar
 
         void Update()
         {
+            if (beaconOn && beacon != null) beacon.intensity = 2.2f + Mathf.Sin(Time.time * 5f) * 1.2f;
             if (shakeTarget == null) return;
             if (shake > 0f)
             {
@@ -154,6 +171,77 @@ namespace HantuBelajar
             GameManager.I.Toast("Baterai senter +45%", null, "battery", UIKit.Good);
             AudioDirector.I.Pickup();
             gameObject.SetActive(false);
+        }
+    }
+
+    // ------------------------------------------------------------------ botol pengalih
+    public class BottlePickup : Interactable
+    {
+        public bool taken;
+        public void Build()
+        {
+            GameObject holder = new GameObject("Bottle"); holder.transform.SetParent(transform, false);
+            GameObject pf = AssetLibrary.Model("bottle");
+            if (pf != null) { float s = Kit.FitScale(pf, 0f, new Vector3(0.14f, 0.32f, 0.14f)); Kit.Centered(pf, holder.transform, Vector3.zero, 0f, s, true, false, true, "Item"); }
+            else BottleMesh(holder.transform);
+            GameObject lg = new GameObject("Glint"); lg.transform.SetParent(transform, false); lg.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+            Light l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(0.7f, 0.9f, 1f); l.range = 1.6f; l.intensity = 1.2f; l.shadows = LightShadows.None;
+            BoxCollider bc = gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 0.25f, 0f); bc.size = new Vector3(0.6f, 0.5f, 0.6f); bc.isTrigger = true;
+        }
+
+        /// <summary>Botol sederhana dari primitif (dipakai bila model paket tidak ada, juga untuk botol yang dilempar).</summary>
+        public static void BottleMesh(Transform t)
+        {
+            Material glass = Look.Mat("bottleGlass", new Color(0.18f, 0.32f, 0.22f), 0.9f);
+            Kit.Prim(PrimitiveType.Cylinder, t, new Vector3(0f, 0.11f, 0f), new Vector3(0.08f, 0.11f, 0.08f), glass, "Body");
+            Kit.Prim(PrimitiveType.Cylinder, t, new Vector3(0f, 0.27f, 0f), new Vector3(0.03f, 0.06f, 0.03f), glass, "Neck");
+        }
+
+        public override string Prompt(PlayerController p) { return taken ? "" : p.bottles >= PlayerController.MaxBottles ? "Botol sudah penuh (" + PlayerController.MaxBottles + ")" : "[E] Ambil botol kaca (untuk dilempar)"; }
+        public override void Use(PlayerController p)
+        {
+            if (taken || p.bottles >= PlayerController.MaxBottles) return;
+            taken = true; p.bottles++;
+            AudioDirector.I.Pickup();
+            GameManager.I.Toast("Botol kaca  ·  " + p.bottles + " / " + PlayerController.MaxBottles, "Tekan Q untuk melempar - suara pecahannya memancing hantu", "bottle");
+            Telemetry.Event("ambil_botol", p.bottles.ToString());
+            gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>Botol yang dilempar: pecah saat menabrak sesuatu (atau setelah 4 dtk), suaranya memancing hantu.</summary>
+    public class ThrownBottle : MonoBehaviour
+    {
+        public const float NoiseRadius = 16f;
+        Rigidbody rb; float life; bool broken;
+
+        public static ThrownBottle Launch(Vector3 pos, Vector3 vel, Collider ignore)
+        {
+            GameObject g = new GameObject("BotolDilempar");
+            g.layer = 2;
+            g.transform.position = pos;
+            BottlePickup.BottleMesh(g.transform);
+            foreach (Collider c in g.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            ThrownBottle tb = g.AddComponent<ThrownBottle>();
+            CapsuleCollider cc = g.AddComponent<CapsuleCollider>(); cc.radius = 0.06f; cc.height = 0.3f; cc.center = new Vector3(0f, 0.15f, 0f);
+            if (ignore != null) Physics.IgnoreCollision(cc, ignore);
+            tb.rb = g.AddComponent<Rigidbody>(); tb.rb.mass = 0.4f; tb.rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            tb.rb.linearVelocity = vel; tb.rb.angularVelocity = new Vector3(6f, 1f, 3f);
+            return tb;
+        }
+
+        void Update() { life += Time.deltaTime; if (life > 4f) Break(); }
+        void OnCollisionEnter(Collision c) { if (life > 0.05f) Break(); }
+
+        void Break()
+        {
+            if (broken) return;
+            broken = true;
+            Vector3 p = transform.position;
+            AudioDirector.I.Glass(p);
+            if (GameManager.I != null && GameManager.I.ghost != null) GameManager.I.ghost.HearBait(p, NoiseRadius);
+            Telemetry.Event("botol_pecah", "");
+            Destroy(gameObject);
         }
     }
 

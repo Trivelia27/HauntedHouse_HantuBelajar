@@ -22,7 +22,8 @@ namespace HantuBelajar
         Image edge, hideL, hideR, hideTop, crossDot, crossRing, keySlot, battIcon, stamFill, hintIcon, promptBg;
         readonly Image[] relicSlots = new Image[6];
         readonly Image[] battSegs = new Image[10];
-        Text objTitle, objText, objMeta, battPct, battMode, promptTxt, hintTxt, feedTxt, debugTxt;
+        Text objTitle, objText, objMeta, battPct, battMode, promptTxt, hintTxt, feedTxt, debugTxt, bottleTxt;
+        RectTransform bottleRt;
         RectTransform hintRt, promptRt, promptKey, tutCard, debugCard, feedCard, hiddenPill;
         CanvasGroup hintCg, tutCg, stamCg;
         float hintT, hintAge, stamShow, debugT, hiddenY = 150f;
@@ -112,6 +113,14 @@ namespace HantuBelajar
             stamCg = st.gameObject.AddComponent<CanvasGroup>();
             UIKit.Label(st, "Lbl", "STAMINA", 15, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(90f, 20f), UIKit.Dim, FontKind.Head, new Vector2(0f, 0.5f));
             UIKit.Bar(st, "Bar", new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(266f, 7f), UIKit.Cold, out stamFill, new Vector2(0f, 0.5f));
+
+            // botol pengalih (di atas kartu senter, hanya saat membawa botol)
+            bottleRt = UIKit.Card(root, "Bottles", new Vector2(0f, 0f), new Vector2(28f, 142f), new Vector2(250f, 46f), new Vector2(0f, 0f));
+            UIKit.Icon(bottleRt, "I", "bottle", new Vector2(0f, 0.5f), new Vector2(14f, 0f), 28f, UIKit.Cold, new Vector2(0f, 0.5f));
+            bottleTxt = UIKit.Label(bottleRt, "T", "", 19, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(50f, 0f), new Vector2(110f, 30f), UIKit.Ink, FontKind.Head, new Vector2(0f, 0.5f));
+            UIKit.Keycap(bottleRt, "Q", new Vector2(1f, 0.5f), new Vector2(-96f, 1f), 30f, new Vector2(0f, 0.5f));
+            UIKit.Label(bottleRt, "L", "lempar", 17, TextAnchor.MiddleLeft, new Vector2(1f, 0.5f), new Vector2(-60f, 0f), new Vector2(60f, 26f), UIKit.Dim, FontKind.Body, new Vector2(0f, 0.5f));
+            bottleRt.gameObject.SetActive(false);
 
             // bidikan & prompt interaksi
             crossDot = UIKit.Icon(root, "CrossDot", "disc", new Vector2(0.5f, 0.5f), Vector2.zero, 6f, new Color(1f, 1f, 1f, 0.75f));
@@ -293,6 +302,9 @@ namespace HantuBelajar
             battPct.text = Mathf.CeilToInt(p.battery) + "%";
             battIcon.color = lightOn ? bc : UIKit.Faint;
             battMode.text = p.battery <= 0f ? "HABIS" : !p.flashOn ? "MATI" : p.focusBeam ? "FOKUS" : "";
+            bool showB = gm.Playing && p.bottles > 0;
+            if (bottleRt.gameObject.activeSelf != showB) bottleRt.gameObject.SetActive(showB);
+            if (showB) bottleTxt.text = "BOTOL ×" + p.bottles;
             UIKit.SetBar(stamFill, 266f, p.stamina / 100f);
             stamFill.color = p.exhausted ? new Color(0.5f, 0.5f, 0.55f) : UIKit.Cold;
             stamShow = Mathf.MoveTowards(stamShow, p.stamina < 99f ? 1f : 0.35f, dt * 2f);
@@ -357,6 +369,8 @@ namespace HantuBelajar
                 if (p.focus is RelicPickup) Hint("relic", "Tekan E untuk mengambil relik.", "relic");
                 if (gh != null && !gh.Asleep && (gh.state == GhostState.Kejar || (gh.canSee && gdist < 12f))) Hint("ghost", "HANTU! Lari (Shift) atau sembunyi di lemari / kolong ranjang (E). Di persembunyian ia tidak bisa melihatmu.", "ghost");
                 if (p.hidden) Hint("hide", "Di persembunyian hantu TIDAK bisa melihat atau menemukanmu. Ia hanya mengingat kebiasaanmu - intip dulu sebelum keluar.", "hide");
+                if (gh != null && !gh.Asleep && gh.state == GhostState.Kejar && gdist < 9f && p.battery > 15f && !p.hidden && shownHints.Contains("ghost")) Hint("repel", "Tahan KLIK KANAN dan sorot WAJAH hantu: senter fokus membuatnya silau dan mundur sebentar. Boros baterai, dan ia makin terbiasa.", "flash");
+                if (p.bottles > 0) Hint("bottle", "Tekan Q untuk melempar botol. Suara pecahannya memancing hantu ke sana - tapi ia bisa belajar curiga pada pancingan.", "bottle");
                 if (p.hidden && gh != null && gh.state == GhostState.Jaga && gdist < 10f) Hint("guard", "Hantu berjaga di dekat sini karena hafal kebiasaanmu. Tunggu sampai ia pergi.", "eye");
                 if (p.battery < 30f) Hint("battery", "Senter hampir habis. Ikon baterai hijau muncul di kompas dan peta.", "battery");
                 if (lightOn && pr != null && !pr.lit && gm.houseTime > 20f) Hint("focus", "Tahan KLIK KANAN untuk memfokuskan senter - lebih terang dan jauh, tapi boros baterai.", "flash");
@@ -382,7 +396,11 @@ namespace HantuBelajar
             heardHold -= dt; lostT -= dt;
             if (live)
             {
-                if (gh.state == GhostState.Kejar) { level = 3; text = "HANTU MELIHATMU"; icon = "eye"; col = UIKit.Danger; }
+                int glarePct = Mathf.RoundToInt(gh.glare01 * 10f) * 10;
+                if (gh.state == GhostState.Mundur) { level = 2; text = "HANTU SILAU DAN MUNDUR"; icon = "flash"; col = UIKit.Cold; }
+                else if (gh.state == GhostState.Kejar) { level = 3; text = gh.glare01 > 0.02f ? "SOROT TERUS!  SILAU " + glarePct + "%" : "HANTU MELIHATMU"; icon = gh.glare01 > 0.02f ? "flash" : "eye"; col = UIKit.Danger; }
+                else if (gh.glare01 > 0.02f) { level = 2; text = "SOROTAN MENGENAI HANTU  ·  SILAU " + glarePct + "%"; icon = "flash"; col = UIKit.Gold; }
+                else if (Time.time - gh.baitIgnoredAt < 3f) { level = 1; text = "HANTU MENGABAIKAN PANCINGANMU"; icon = "bottle"; col = new Color(0.82f, 0.55f, 1f); }
                 else if (gh.state == GhostState.Selidiki || heardHold > 0f) { level = 2; text = "HANTU MENDENGAR SESUATU"; icon = "sound"; col = UIKit.Gold; }
                 else if (lostT > 0f) { level = 1; text = "HANTU KEHILANGAN JEJAKMU"; icon = "eyeoff"; col = UIKit.Cold; }
             }
@@ -429,6 +447,7 @@ namespace HantuBelajar
                 case GhostState.Hadang: case GhostState.Jaga: return new Color(0.82f, 0.55f, 1f);
                 case GhostState.Patroli: return new Color(0.62f, 0.78f, 1f);
                 case GhostState.Muncul: return new Color(0.7f, 0.7f, 0.7f);
+                case GhostState.Mundur: return new Color(0.85f, 0.95f, 1f);
                 default: return UIKit.Gold;
             }
         }
@@ -612,7 +631,7 @@ namespace HantuBelajar
             sb.AppendLine("<size=18><b><color=#88ccff>PCG</color></b></size>   <color=#a8a296>BSP · Kruskal · tangga · lock-and-key · generate-and-test</color>");
             sb.AppendLine("seed " + pp.seed + dot + pp.width + "×" + pp.height + " sel × " + L.floors + " lantai" + dot + L.rooms.Count + " ruang" + dot + L.doors.Count + " pintu (loop " + L.loops + ")");
             sb.AppendLine("relik " + L.relics.Count + " (≤ " + pp.relicSpotDist + " sel ke tempat sembunyi, nyata " + L.relicSpotMax + ")" + dot + "sembunyi " + L.spots.Count + dot + "baterai " + L.batteries.Count);
-            sb.AppendLine("ruang terkunci " + (L.lockedRoom >= 0 ? HouseGenerator.RoomName(L.rooms[L.lockedRoom].type) : "-") + dot + "lampu " + Mathf.RoundToInt(pp.litRatio * 100) + "%" + dot + "perabot " + L.props.Count);
+            sb.AppendLine("ruang terkunci " + (L.lockedRoom >= 0 ? HouseGenerator.RoomName(L.rooms[L.lockedRoom].type) : "-") + dot + "lampu " + Mathf.RoundToInt(pp.litRatio * 100) + "%" + dot + "perabot " + L.props.Count + dot + "botol " + L.bottles.Count);
             sb.AppendLine("validasi " + (L.valid ? "<color=#80ff80>LOLOS</color>" : "<color=#ff8080>" + L.failReason + "</color>") + dot + L.attempts + " percobaan" + dot + L.ms.ToString("0.0") + " ms" + dot + "hash " + L.hash);
             sb.AppendLine();
             sb.AppendLine("<size=18><b><color=#ffcc66>DDA</color></b></size>   d = <b>" + d.d.ToString("0.00") + "</b> " + d.Label + dot + "P " + d.P.ToString("0.00") + " (halus " + d.Ps.ToString("0.00") + ")" + dot + "target " + DDAManager.Target);
@@ -620,25 +639,31 @@ namespace HantuBelajar
             sb.AppendLine("<color=#a8a296>evaluasi tiap " + DDAManager.Window + " dtk (" + d.evalT.ToString("0") + ")" + dot + "batas/rumah +" + DDAManager.MaxRise + " / -" + DDAManager.MaxDrop + dot + "tertangkap " + d.caughtTotal + dot + "lolos " + d.winsTotal + "</color>");
             sb.AppendLine("hantu: patroli " + d.gp.patrolSpeed.ToString("0.0") + " / kejar " + d.gp.chaseSpeed.ToString("0.0") + " m/s" + dot + "lihat " + d.gp.visionRange.ToString("0") + " m, " + d.gp.fov.ToString("0") + "°" + dot + "dengar ×" + d.gp.hearingMult.ToString("0.00"));
             sb.AppendLine("cari " + d.gp.searchTime.ToString("0") + " dtk" + dot + "belajar " + d.gp.learnWeight.ToString("0.00") + dot + "jaga " + d.gp.guardTime.ToString("0") + " dtk" + dot + "eksplorasi " + d.gp.explore.ToString("0.00"));
+            sb.AppendLine("silau " + d.gp.glareTime.ToString("0.0") + " dtk" + dot + "mundur " + d.gp.retreatTime.ToString("0") + " dtk" + dot + "reda " + d.gp.relaxTime.ToString("0") + " dtk" + dot + "batas kejar " + d.gp.chaseLimit.ToString("0") + " dtk");
+            sb.AppendLine(d.assist > 0.01f
+                ? "<color=#9fd8ff>bantuan " + d.assist.ToString("0.00") + " (tertangkap beruntun " + d.caughtStreak + "): tidur +" + d.AssistSleep.ToString("0") + " dtk" + dot + "stamina ×" + d.AssistStamina.ToString("0.0") + dot + "penanda sembunyi " + (d.AssistBeacon ? "YA" : "-") + "</color>"
+                : "<color=#a8a296>bantuan - (aktif bila d rendah / tertangkap beruntun; tertangkap beruntun " + d.caughtStreak + ")</color>");
             PcgParams nx = d.MakePcg(0);
-            sb.AppendLine("rumah berikut: " + nx.floors + " lantai " + nx.width + "×" + nx.height + dot + "sembunyi " + nx.hidingSpots + dot + "baterai " + nx.batteries + dot + "relik " + nx.relicCount);
+            sb.AppendLine("rumah berikut: " + nx.floors + " lantai " + nx.width + "×" + nx.height + dot + "sembunyi " + nx.hidingSpots + dot + "baterai " + nx.batteries + dot + "botol " + nx.bottles + dot + "relik " + nx.relicCount);
             for (int i = Mathf.Max(0, d.log.Count - 2); i < d.log.Count; i++) sb.AppendLine("<color=#a8a296>" + d.log[i] + "</color>");
             sb.AppendLine();
             sb.AppendLine("<size=18><b><color=#ff8877>AI HANTU</color></b></size>   <color=#a8a296>FSM · A* · memori Bayesian (Thompson sampling)</color>");
             sb.AppendLine("state <b><color=#" + ColorUtility.ToHtmlStringRGB(StateCol(g.state)) + ">" + g.state.ToString().ToUpper() + "</color></b>" + dot + "melihat " + (g.canSee ? "<color=#ff6050>YA</color>" : "-") + dot + "mendengar " + (g.heardRecently ? "<color=#ffc060>YA</color>" : "-") + dot + "tak bertemu " + g.unseenTime.ToString("0") + " dtk");
             sb.AppendLine("<color=#d8d0c4>" + g.decision + "</color>");
             if (g.searchInfo.Length > 0) sb.AppendLine("<color=#ffd090>" + g.searchInfo + "</color>");
+            sb.AppendLine("ketegangan " + g.tension.ToString("0.00") + (g.Relaxing ? " <color=#9fd8ff>REDA " + g.RelaxLeft.ToString("0") + " dtk</color>" : "") + (g.state == GhostState.Kejar ? dot + "kejar " + g.chaseT.ToString("0") + "/" + d.gp.chaseLimit.ToString("0") + " dtk" : "") +
+                          dot + "silau " + Mathf.RoundToInt(g.glare01 * 100f) + "% (butuh " + g.GlareNeed.ToString("0.0") + " dtk, diusir " + g.repelsThisHouse + "×)" +
+                          dot + "pancingan P = " + GhostMemory.BaitMean.ToString("0.00"));
             sb.AppendLine("kebiasaan: lemari " + (GhostMemory.KindPref(0) * 100f).ToString("0") + "%" + dot + "kolong " + (GhostMemory.KindPref(1) * 100f).ToString("0") + "%" + dot + "sembunyi " + GhostMemory.totalHides + "×" + dot + "diperiksa " + GhostMemory.totalChecks + "×");
             List<HidingSpot> top = new List<HidingSpot>(gm.house.spots);
             top.Sort((a, b) => GhostMemory.Mean(b).CompareTo(GhostMemory.Mean(a)));
-            for (int i = 0; i < top.Count && i < 3; i++)
+            for (int i = 0; i < top.Count && i < 2; i++)
             {
                 HidingSpot s = top[i];
                 GhostMemory.AlphaBeta(s, out float a, out float b);
                 sb.AppendLine("   #" + s.id + " " + s.KindName + dot + "Beta(" + a.ToString("0.0") + ", " + b.ToString("0.0") + ")" + dot + "E = " + GhostMemory.Mean(s).ToString("0.00") + dot + "dipakai " + GhostMemory.Uses(s) + "×");
             }
-            sb.Append("<color=#9fd8ff>Pemain yang bersembunyi tidak pernah ditemukan; kebiasaan hanya dipakai untuk menghadang & berjaga.</color>");
-            return sb.ToString();
+            return sb.ToString().TrimEnd();
         }
     }
 }

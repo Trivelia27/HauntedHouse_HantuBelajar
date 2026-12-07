@@ -21,12 +21,14 @@ namespace HantuBelajar
             p.lockedRooms = d >= 0.3f ? 1 : 0;
             p.relicSpotDist = Mathf.RoundToInt(Mathf.Lerp(2f, 7f, d));
             p.litRatio = Mathf.Lerp(0.9f, 0.45f, d);
+            p.bottles = Mathf.RoundToInt(Mathf.Lerp(4f, 1f, d));        // botol pengalih: makin mudah makin banyak
             return p;
         }
 
         public struct GhostParams
         {
             public float patrolSpeed, chaseSpeed, visionRange, fov, hearingMult, searchTime, learnWeight, guardTime, loseTime, explore, batteryDrain, pressureTime, awakeDelay, catchHold, chaseWindup;
+            public float glareTime, retreatTime, repelCooldown, relaxTime, chaseLimit;
         }
 
         public static GhostParams Ghost(float d)
@@ -49,6 +51,11 @@ namespace HantuBelajar
                 awakeDelay = Mathf.Lerp(22f, 10f, d),        // hantu baru aktif setelah beberapa detik
                 catchHold = Mathf.Lerp(0.4f, 0.15f, d),      // harus menempel sesaat sebelum menangkap (ada kesempatan lolos)
                 chaseWindup = Mathf.Lerp(0.9f, 0.35f, d),    // hantu menjerit sesaat sebelum mengejar (waktu bereaksi)
+                glareTime = Mathf.Lerp(0.45f, 1.5f, d),      // lama sorotan senter fokus ke wajah hantu sampai ia silau
+                retreatTime = Mathf.Lerp(7f, 3f, d),         // lama hantu mundur setelah silau (mudah = lebih defensif)
+                repelCooldown = Mathf.Lerp(4f, 14f, d),      // setelah mundur, hantu kebal sorotan selama ini
+                relaxTime = Mathf.Lerp(26f, 8f, d),          // fase reda setelah ketegangan memuncak
+                chaseLimit = Mathf.Lerp(14f, 32f, d),        // kejaran tanpa hasil paling lama ini, lalu hantu menyerah
             };
         }
     }

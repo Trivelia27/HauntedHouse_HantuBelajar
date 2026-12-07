@@ -92,6 +92,14 @@ namespace HantuBelajar
                         float charge = Box(p, new Vector2(0f, -0.3f), new Vector2(0.2f, 0.36f), 0.03f);
                         return Fill(Union(Union(Sub(outer, inner), cap), charge));
                     }
+                case "bottle":
+                    {
+                        float body = Box(p, new Vector2(0f, -0.3f), new Vector2(0.36f, 0.56f), 0.16f);
+                        float neck = Box(p, new Vector2(0f, 0.5f), new Vector2(0.13f, 0.32f), 0.05f);
+                        float lip = Box(p, new Vector2(0f, 0.84f), new Vector2(0.18f, 0.07f), 0.03f);
+                        float shine = Box(p, new Vector2(-0.16f, -0.28f), new Vector2(0.05f, 0.34f), 0.04f);
+                        return Fill(Sub(Union(Union(body, neck), lip), shine));
+                    }
                 case "exit":
                     {
                         float frame = Sub(Box(p, new Vector2(-0.12f, 0f), new Vector2(0.5f, 0.86f), 0.06f), Box(p, new Vector2(-0.12f, 0f), new Vector2(0.38f, 0.74f)));

@@ -10,7 +10,8 @@ namespace HantuBelajar
     {
         public float time, dFrom, dTo;
         public int relics, relicsNeed, chases, hides;
-        public string label, next;
+        public string label, next, assist;
+        public (string icon, string text)[] nextItems;   // ringkasan rumah berikutnya (chip berikon)
     }
 
     /// <summary>Semua layar UI: menu utama, panduan bermain, pengaturan (tab), jeda + denah, layar akhir, kartu intro, fade.</summary>
@@ -31,6 +32,7 @@ namespace HantuBelajar
         GameObject[] tabPages; UIHover[] tabs;
         // akhir
         GameObject endDda, endMenuBtn; RectTransform endPrimaryRt;
+        RectTransform endRoot, endStats, endDdaRt, endChips, endDivider, endMenuRt; Text endNextHead, endAssist;
         Image endIcon, ddaFill; Text endTitle, endReason, endTrend, endNext, endPrimaryText; readonly Text[] statVal = new Text[4]; RectTransform ddaFrom, ddaTo;
         // intro
         Text introTitle; RectTransform introChips; CanvasGroup introCg; float introT, introAge;
@@ -95,11 +97,10 @@ namespace HantuBelajar
             continueBtn = UIKit.MakeButton(m, "Continue", "LANJUTKAN", an, new Vector2(112f, -480f), sz, () => GameManager.I.Continue(), 34, BtnStyle.Menu, null, pv);
             continueSub = UIKit.SubLabel(continueBtn, "", 20);
             Button nb = UIKit.MakeButton(m, "New", "MULAI BARU", an, Vector2.zero, sz, () => GameManager.I.StartNew(), 34, BtnStyle.Menu, null, pv);
-            Button gb = UIKit.MakeButton(m, "HowTo", "PANDUAN BERMAIN", an, Vector2.zero, sz, () => ShowGuide(false, ShowMain), 34, BtnStyle.Menu, null, pv);
             Button sb = UIKit.MakeButton(m, "Settings", "PENGATURAN", an, Vector2.zero, sz, () => ShowSettings(ShowMain), 34, BtnStyle.Menu, null, pv);
             Button ptb = UIKit.MakeButton(m, "Playtest", "UJI COBA PEMAIN", an, Vector2.zero, sz, () => playtest.ShowSetup(), 34, BtnStyle.Menu, null, pv);
             Button qb = UIKit.MakeButton(m, "Quit", "KELUAR", an, Vector2.zero, sz, () => GameManager.I.Quit(), 34, BtnStyle.Menu, null, pv);
-            mainButtons = new[] { (RectTransform)continueBtn.transform, (RectTransform)nb.transform, (RectTransform)gb.transform, (RectTransform)sb.transform, (RectTransform)ptb.transform, (RectTransform)qb.transform };
+            mainButtons = new[] { (RectTransform)continueBtn.transform, (RectTransform)nb.transform, (RectTransform)sb.transform, (RectTransform)ptb.transform, (RectTransform)qb.transform };
             // kartu memori hantu
             RectTransform card = UIKit.Card(m, "Memory", new Vector2(1f, 0f), new Vector2(-72f, 84f), new Vector2(500f, 200f), new Vector2(1f, 0f));
             UIKit.Icon(card, "I", "ghost", new Vector2(0f, 1f), new Vector2(22f, -18f), 34f, UIKit.Gold, new Vector2(0f, 1f));
@@ -394,31 +395,71 @@ namespace HantuBelajar
         void BuildEnd()
         {
             RectTransform m = MakeScreen(transform, "End", new Color(0f, 0f, 0f, 0.86f)); endMenu = m.gameObject;
-            endIcon = UIKit.Icon(m, "Icon", "skull", new Vector2(0.5f, 0.5f), new Vector2(0f, 372f), 84f, UIKit.Danger);
-            endTitle = UIKit.Label(m, "Title", "", 112, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 262f), new Vector2(1600f, 140f), UIKit.Ink, FontKind.Title);
-            endReason = UIKit.Label(m, "Reason", "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 170f), new Vector2(1400f, 40f), UIKit.Dim, FontKind.Body);
+            endRoot = UIKit.Node(m, "Stack", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 10f), new Vector2(0.5f, 1f));
+            endIcon = UIKit.Icon(endRoot, "Icon", "skull", new Vector2(0.5f, 1f), Vector2.zero, 84f, UIKit.Danger, new Vector2(0.5f, 1f));
+            endTitle = UIKit.Label(endRoot, "Title", "", 112, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1600f, 130f), UIKit.Ink, FontKind.Title, new Vector2(0.5f, 1f));
+            endReason = UIKit.Label(endRoot, "Reason", "", 26, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1060f, 40f), UIKit.Dim, FontKind.Body, new Vector2(0.5f, 1f));
+            endStats = UIKit.Node(endRoot, "Stats", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1020f, 146f), new Vector2(0.5f, 1f));
             string[] icons = { "clock", "relic", "ghost", "hide" }, labels = { "WAKTU", "RELIK", "DIKEJAR", "BERSEMBUNYI" };
             for (int i = 0; i < 4; i++)
             {
-                RectTransform c = UIKit.Card(m, "Stat" + i, new Vector2(0.5f, 0.5f), new Vector2(-390f + i * 260f, 52f), new Vector2(240f, 146f));
+                RectTransform c = UIKit.Card(endStats, "Stat" + i, new Vector2(0.5f, 1f), new Vector2(-390f + i * 260f, 0f), new Vector2(240f, 146f), new Vector2(0.5f, 1f));
                 UIKit.Icon(c, "I", icons[i], new Vector2(0.5f, 1f), new Vector2(0f, -16f), 30f, UIKit.Gold, new Vector2(0.5f, 1f));
                 statVal[i] = UIKit.Label(c, "V", "", 38, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(230f, 50f), UIKit.Ink, FontKind.Head);
                 UIKit.Label(c, "L", labels[i], 16, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(230f, 24f), UIKit.Faint, FontKind.Head, new Vector2(0.5f, 0f));
             }
-            RectTransform d = UIKit.Card(m, "Dda", new Vector2(0.5f, 0.5f), new Vector2(0f, -146f), new Vector2(1020f, 178f));
+            // kartu DDA: tingginya mengikuti isi
+            endDdaRt = UIKit.Card(endRoot, "Dda", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1020f, 178f), new Vector2(0.5f, 1f));
+            RectTransform d = endDdaRt;
             endDda = d.gameObject;
-            UIKit.Label(d, "T", "KESULITAN (DDA)", 18, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -20f), new Vector2(400f, 26f), UIKit.Gold, FontKind.Head, new Vector2(0f, 1f));
-            endTrend = UIKit.Label(d, "Trend", "", 22, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-30f, -16f), new Vector2(640f, 30f), UIKit.Ink, FontKind.Body, new Vector2(1f, 1f));
+            UIKit.Label(d, "T", "KESULITAN (DDA)", 18, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -22f), new Vector2(320f, 26f), UIKit.Gold, FontKind.Head, new Vector2(0f, 1f));
+            endTrend = UIKit.Label(d, "Trend", "", 22, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-30f, -18f), new Vector2(620f, 30f), UIKit.Ink, FontKind.Body, new Vector2(1f, 1f));
             RectTransform bar = UIKit.Bar(d, "Bar", new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(960f, 10f), UIKit.Accent, out ddaFill, new Vector2(0.5f, 1f));
             ddaFrom = UIKit.Icon(bar, "From", "disc", new Vector2(0f, 0.5f), Vector2.zero, 16f, new Color(1f, 1f, 1f, 0.45f), new Vector2(0.5f, 0.5f)).rectTransform;
             ddaTo = UIKit.Icon(bar, "To", "disc", new Vector2(0f, 0.5f), Vector2.zero, 22f, UIKit.Gold, new Vector2(0.5f, 0.5f)).rectTransform;
             UIKit.Label(d, "Lo", "MUDAH", 15, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -88f), new Vector2(200f, 22f), UIKit.Faint, FontKind.Head, new Vector2(0f, 1f));
             UIKit.Label(d, "Hi", "MIMPI BURUK", 15, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-30f, -88f), new Vector2(200f, 22f), UIKit.Faint, FontKind.Head, new Vector2(1f, 1f));
-            endNext = UIKit.Label(d, "Next", "", 19, TextAnchor.UpperLeft, new Vector2(0f, 0f), new Vector2(30f, 46f), new Vector2(960f, 30f), UIKit.Dim, FontKind.Body, new Vector2(0f, 1f));
-            Button pb = UIKit.MakeButton(m, "Primary", "RUMAH BERIKUTNYA", new Vector2(0.5f, 0.5f), new Vector2(-190f, -334f), new Vector2(420f, 70f), () => GameManager.I.EndScreenContinue(), 26, BtnStyle.Primary);
+            endDivider = UIKit.Divider(d, "Div", new Vector2(0.5f, 1f), new Vector2(0f, -124f), 960f, new Vector2(0.5f, 1f)).rectTransform;
+            endNextHead = UIKit.Label(d, "NextHead", "RUMAH BERIKUTNYA", 16, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -140f), new Vector2(400f, 24f), UIKit.Faint, FontKind.Head, new Vector2(0f, 1f));
+            endChips = UIKit.Node(d, "Chips", new Vector2(0.5f, 1f), new Vector2(0f, -172f), new Vector2(960f, 40f), new Vector2(0.5f, 1f));
+            endNext = UIKit.Label(d, "Next", "", 20, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -220f), new Vector2(960f, 30f), UIKit.Dim, FontKind.Body, new Vector2(0f, 1f));
+            endAssist = UIKit.Label(d, "Assist", "", 19, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(30f, -250f), new Vector2(960f, 30f), UIKit.Cold, FontKind.Body, new Vector2(0f, 1f));
+            Button pb = UIKit.MakeButton(endRoot, "Primary", "RUMAH BERIKUTNYA", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(420f, 70f), () => GameManager.I.EndScreenContinue(), 26, BtnStyle.Primary, null, new Vector2(0.5f, 1f));
             endPrimaryText = pb.transform.Find("Text").GetComponent<Text>();
             endPrimaryRt = (RectTransform)pb.transform;
-            endMenuBtn = UIKit.MakeButton(m, "Menu", "MENU UTAMA", new Vector2(0.5f, 0.5f), new Vector2(200f, -334f), new Vector2(300f, 70f), () => GameManager.I.ToMenu(), 24, BtnStyle.Secondary).gameObject;
+            Button mb = UIKit.MakeButton(endRoot, "Menu", "MENU UTAMA", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(300f, 70f), () => GameManager.I.ToMenu(), 24, BtnStyle.Secondary, null, new Vector2(0.5f, 1f));
+            endMenuBtn = mb.gameObject; endMenuRt = (RectTransform)mb.transform;
+        }
+
+        /// <summary>Tinggi teks setelah dibungkus pada lebar kotaknya (minimal satu baris).</summary>
+        static float TextH(Text t, float min)
+        {
+            if (string.IsNullOrEmpty(t.text)) return 0f;
+            return Mathf.Max(min, Mathf.Ceil(t.preferredHeight) + 2f);
+        }
+
+        /// <summary>Chip berikon dibariskan di tengah; turun ke baris baru bila melebihi lebar. Mengembalikan tinggi total.</summary>
+        float LayoutChips(RectTransform parent, List<RectTransform> chips, float width, float gap)
+        {
+            List<List<RectTransform>> rows = new List<List<RectTransform>> { new List<RectTransform>() };
+            float w = 0f;
+            foreach (RectTransform c in chips)
+            {
+                float cw = c.sizeDelta.x;
+                if (rows[rows.Count - 1].Count > 0 && w + gap + cw > width) { rows.Add(new List<RectTransform>()); w = 0f; }
+                w += (rows[rows.Count - 1].Count > 0 ? gap : 0f) + cw;
+                rows[rows.Count - 1].Add(c);
+            }
+            float rowH = chips.Count > 0 ? chips[0].sizeDelta.y : 0f, y = -rowH * 0.5f;
+            foreach (List<RectTransform> r in rows)
+            {
+                foreach (RectTransform c in r) { c.anchorMin = c.anchorMax = new Vector2(0.5f, 1f); }
+                UIKit.RowCenter(r.ToArray(), y, gap);
+                y -= rowH + 10f;
+            }
+            float h = rows.Count * rowH + (rows.Count - 1) * 10f;
+            parent.sizeDelta = new Vector2(width, h);
+            return h;
         }
 
         // ------------------------------------------------------------------ kartu intro
@@ -474,7 +515,7 @@ namespace HantuBelajar
             HideAll(); endMenu.SetActive(true); hud.SetVisible(false);
             endIcon.sprite = Icons.Get(won ? "exit" : "skull"); endIcon.color = won ? UIKit.Gold : UIKit.Danger;
             endTitle.text = won ? "<color=#ffd27a>LOLOS!</color>" : "<color=#ff3a28>TERTANGKAP</color>";
-            endReason.text = reason;
+            endReason.text = reason ?? "";
             int mm = (int)(e.time / 60f), ss = (int)(e.time % 60f);
             statVal[0].text = mm + ":" + ss.ToString("00");
             statVal[1].text = e.relics + " / " + e.relicsNeed;
@@ -486,13 +527,62 @@ namespace HantuBelajar
             ddaTo.anchoredPosition = new Vector2(e.dTo * W, 0f);
             string trend = e.dTo > e.dFrom + 0.001f ? "<color=#ff8a70>naik</color>" : e.dTo < e.dFrom - 0.001f ? "<color=#8fe3a0>turun</color>" : "tetap";
             endTrend.text = trend + "   " + Mathf.RoundToInt(e.dFrom * 100) + "%  →  " + Mathf.RoundToInt(e.dTo * 100) + "%   ·   " + e.label;
+
+            // rumah berikutnya: chip berikon (turun baris bila panjang) + catatan hantu + bantuan
+            foreach (Transform c in endChips) { c.gameObject.SetActive(false); Destroy(c.gameObject); }
+            List<RectTransform> chips = new List<RectTransform>();
+            if (e.nextItems != null)
+                foreach ((string icon, string text) it in e.nextItems)
+                    chips.Add(UIKit.Chip(endChips, it.text, new Vector2(0.5f, 1f), Vector2.zero, 19, UIKit.Ink, it.icon));
+            bool hasNext = chips.Count > 0 || !string.IsNullOrEmpty(e.next);
+            endDivider.gameObject.SetActive(hasNext); endNextHead.gameObject.SetActive(hasNext);
             endNext.text = e.next ?? "";
+            endAssist.text = e.assist ?? "";
+            float y = -140f;
+            if (hasNext)
+            {
+                y -= 32f;
+                if (chips.Count > 0) { endChips.anchoredPosition = new Vector2(0f, y); y -= LayoutChips(endChips, chips, W, 10f) + 12f; }
+                float hn = TextH(endNext, 26f);
+                if (hn > 0f) { endNext.rectTransform.anchoredPosition = new Vector2(30f, y); endNext.rectTransform.sizeDelta = new Vector2(W, hn); y -= hn + 4f; }
+                float ha = TextH(endAssist, 24f);
+                endAssist.gameObject.SetActive(ha > 0f);
+                if (ha > 0f) { endAssist.rectTransform.anchoredPosition = new Vector2(30f, y); endAssist.rectTransform.sizeDelta = new Vector2(W, ha); y -= ha; }
+            }
+            else y = -110f;
+            endDdaRt.sizeDelta = new Vector2(1020f, -y + 26f);
+
             endPrimaryText.text = won ? "RUMAH BERIKUTNYA" : "COBA RUMAH BARU";
             // uji coba pemain: info kesulitan disembunyikan (peserta tidak tahu sesi mana yang memakai DDA)
             bool study = Playtest.Active;
             endDda.SetActive(!study); endMenuBtn.SetActive(!study);
-            endPrimaryRt.anchoredPosition = new Vector2(study ? 0f : -190f, -334f);
             if (study) endPrimaryText.text = "LANJUTKAN";
+            LayoutEnd(study);
+        }
+
+        /// <summary>Susun layar akhir dari atas ke bawah sesuai tinggi isi, lalu ditengahkan vertikal.</summary>
+        void LayoutEnd(bool study)
+        {
+            float y = 0f;
+            void Put(RectTransform r, float h, float gapAfter) { r.anchoredPosition = new Vector2(r.anchoredPosition.x, y); y -= h + gapAfter; }
+            Put(endIcon.rectTransform, 84f, 6f);
+            Put(endTitle.rectTransform, 130f, 4f);
+            float hr = TextH(endReason, 36f);
+            endReason.rectTransform.sizeDelta = new Vector2(1060f, Mathf.Max(hr, 1f));
+            if (hr > 0f) Put(endReason.rectTransform, hr, 24f); else y -= 12f;
+            Put(endStats, 146f, 28f);
+            if (!study) Put(endDdaRt, endDdaRt.sizeDelta.y, 36f);
+            endPrimaryRt.anchoredPosition = new Vector2(study ? 0f : -190f, y);
+            endMenuRt.anchoredPosition = new Vector2(200f, y);
+            y -= 70f;
+            float total = -y;
+            // tengah layar; bila terlalu tinggi, mulai dari dekat tepi atas
+            RectTransform screen = (RectTransform)endMenu.transform;
+            float sh = screen.rect.height > 1f ? screen.rect.height : 1080f;
+            float top = Mathf.Min(total * 0.5f, sh * 0.5f - 30f);
+            endRoot.anchoredPosition = new Vector2(0f, top);
+            float scale = total > sh - 60f ? (sh - 60f) / total : 1f;
+            endRoot.localScale = Vector3.one * scale;
         }
 
         public void ShowIntro(string title, string[] chips, float seconds)

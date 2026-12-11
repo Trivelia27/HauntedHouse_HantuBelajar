@@ -338,6 +338,7 @@ namespace HantuBelajar
             Image bg = StretchImage(r, "Bg", new Color(1f, 1f, 1f, 0.06f), Icons.Rounded(Mathf.RoundToInt(fontSize * 0.9f)));
             StretchImage(r, "Edge", new Color(1f, 0.93f, 0.82f, 0.16f), Icons.Rounded(Mathf.RoundToInt(fontSize * 0.9f), 2));
             Text t = Label(r, "T", text, fontSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, fontSize * 1.6f), col ?? Ink, FontKind.Head, null, false);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;      // chip selalu satu baris
             float tw = t.preferredWidth;
             float iw = icon != null ? fontSize * 1.1f + 8f : 0f;
             r.sizeDelta = new Vector2(tw + iw + fontSize * 1.4f, fontSize * 1.9f);

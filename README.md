@@ -36,7 +36,8 @@ Pengaturan URP dari paket Stealth Game dibuat dengan URP yang lebih baru; pengat
 
 ## Antarmuka & panduan (`Scripts/UI`)
 - **Menu utama** dengan kartu *Memori Hantu* (berapa kali kamu bersembunyi & tempat favoritmu), **pengaturan bertab** (Kontrol, Grafis, Audio, Gameplay), layar jeda dengan **denah rumah**, layar akhir dengan statistik dan perubahan kesulitan DDA, serta tombol **UJI COBA PEMAIN** (mode penelitian, lihat di bawah).
-- **Panduan bermain** 4 halaman (tujuan, kontrol, sifat hantu, petunjuk arah) otomatis muncul saat pertama kali bermain; bisa dibuka lagi dari menu / jeda.
+- **Panduan bermain** 4 halaman (tujuan, kontrol, sifat hantu, petunjuk arah) selalu muncul pertama kali saat menekan **MULAI BARU** (bisa dilewati). Menu utama tidak lagi punya tombol panduan; panduan bisa dibuka kembali dari menu **jeda** (Esc). LANJUTKAN langsung masuk ke rumah tersimpan.
+- **Layar akhir rumah** (lolos / tertangkap): susunan otomatis mengikuti panjang isi - alasan, statistik, kartu DDA yang tingginya menyesuaikan, ringkasan rumah berikutnya sebagai chip berikon (turun baris bila tidak muat), catatan perubahan hantu, dan info bantuan DDA bila aktif.
 - **Panduan awal** (checklist) di rumah pertama: bergerak, senter, peta, ambil relik, bersembunyi. Hantu tetap tidur sampai langkah dasar selesai.
 - **Kompas** di atas layar menunjuk tujuan berikutnya (relik terdekat -> kunci -> gembok -> pintu keluar) mengikuti jalur **A\*** rumah (lewat pintu & tangga), lengkap dengan jarak dan tanda naik/turun tangga; baterai ditandai saat senter hampir habis.
 - **Peta mini** berputar mengikuti arah pandang + **denah penuh (M)** kedua lantai: relik, kunci, pintu digembok, pintu keluar, baterai, tempat sembunyi, tangga, jalur ke tujuan, ruangan yang sudah dikunjungi.
@@ -102,7 +103,7 @@ Grafik SVG ada di `Analisis/`. Statistik dihitung di C# tanpa pustaka luar (`Sta
 
 ## Pengujian otomatis (Tools > Hantu Belajar > Uji)
 - **Screenshot visual** -> `TestOutput/shots/` (semua layar menu, HUD, peta, panduan)
-- **Alur pemain** -> klik tombol UI sungguhan: menu -> panduan -> panduan awal -> peta -> jeda/pengaturan -> kunci & gembok -> menang -> rumah berikutnya -> menu -> lanjutkan
+- **Alur pemain** -> klik tombol UI sungguhan: menu (tanpa tombol panduan) -> MULAI BARU -> panduan -> panduan awal -> peta -> jeda (panduan dari jeda, pengaturan) -> kunci & gembok -> menang -> rumah berikutnya -> menu -> lanjutkan (tanpa panduan) -> MULAI BARU lagi (panduan muncul lagi, LEWATI)
 - **Fitur** -> 29 cek: pemetaan DDA monoton, botol PCG valid & deterministik di 120 rumah (hash denah tidak berubah), bantuan DDA (tidur, stamina, penanda sembunyi; nol pada kondisi kontrol), senter fokus membuat hantu mundur + menguras baterai + hantu makin terbiasa, botol dilempar & pecah, pancingan diabaikan makin sering setelah hantu tertipu, siklus belajar pancingan (selidiki kosong -> a + 1, pemain ada -> b + 1), batas kejar -> menghilang & muncul jauh, fase reda, patroli anti-berulang
 - **Apakah hantu tahu pemain bersembunyi** -> 9 cek (tidak terlihat, tidak ditemukan saat diperiksa, berjaga lalu pergi, heatmap tidak mencatat)
 - **Informasi HUD** -> 17 cek: indikator hantu stabil walau hantu mendengar berkali-kali, tidak ada notifikasi berulang, pesan relik tidak terpotong, notifikasi ditahan saat judul rumah / peta penuh, tidak ada panel yang saling menutupi pada layar 16:9 & 16:10 (termasuk mode presentasi); screenshot di `TestOutput/shots/hud/`

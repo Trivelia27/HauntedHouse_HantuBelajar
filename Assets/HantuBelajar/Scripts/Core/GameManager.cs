@@ -76,8 +76,8 @@ namespace HantuBelajar
 
         public void StartNew()
         {
-            // pertama kali bermain: tampilkan panduan bermain dulu
-            if (!TestMode && !GuideSeen) { ui.ShowGuide(true, () => { GuideSeen = true; StartNewInternal(); }); return; }
+            // setiap MULAI BARU: panduan bermain tampil dulu (bisa dilewati); di menu utama tidak ada tombol panduan lagi
+            if (!TestMode) { ui.ShowGuide(true, () => { GuideSeen = true; StartNewInternal(); }); return; }
             StartNewInternal();
         }
 
@@ -366,8 +366,13 @@ namespace HantuBelajar
             {
                 time = houseTime, relics = relicsFound, relicsNeed = RelicsNeeded, chases = dda.chasesHouse, hides = dda.hidesHouse,
                 dFrom = dAtStart, dTo = dda.d, label = dda.Label,
-                next = "Rumah berikutnya: " + nx.floors + " lantai  ·  " + nx.hidingSpots + " tempat sembunyi  ·  " + nx.batteries + " baterai  ·  " + nx.bottles + " botol  ·  " + nx.relicCount + " relik" +
-                       (dda.d > dAtStart + 0.005f ? "   -   hantu makin peka dan cepat" : dda.d < dAtStart - 0.005f ? "   -   hantu lebih lambat dan kurang peka" : "   -   tingkat kesulitan tetap"),
+                nextItems = new (string, string)[]
+                {
+                    ("stairs", nx.floors + " lantai"), ("hide", nx.hidingSpots + " tempat sembunyi"), ("battery", nx.batteries + " baterai"),
+                    ("bottle", nx.bottles + " botol"), ("relic", nx.relicCount + " relik"), ("lock", nx.lockedRooms > 0 ? "ada ruang terkunci" : "tanpa ruang terkunci"),
+                },
+                next = dda.d > dAtStart + 0.005f ? "Hantu makin peka dan cepat." : dda.d < dAtStart - 0.005f ? "Hantu lebih lambat dan kurang peka." : "Tingkat kesulitan tetap.",
+                assist = dda.assist > 0.01f ? "Bantuan aktif: hantu tidur " + Mathf.RoundToInt(dda.AssistSleep) + " dtk lebih lama, stamina pulih lebih cepat" + (dda.AssistBeacon ? ", tempat sembunyi terdekat menyala biru saat kamu dikejar." : ".") : "",
             };
         }
 

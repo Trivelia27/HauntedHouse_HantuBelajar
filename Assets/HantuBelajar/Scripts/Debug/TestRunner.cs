@@ -268,9 +268,13 @@ namespace HantuBelajar
             gm.ui.ShowGuide(true, null);
             for (int pg = 0; pg < 4; pg++) { gm.ui.SetGuidePage(pg); yield return Real(0.4f); Capture("62_guide_" + pg, p0.cam, true); }
             gm.ui.ShowGame(); gm.ui.ShowPause(); yield return Real(0.6f); Capture("63_menu_pause", p0.cam, true);
-            gm.ui.ShowEnd(false, "Hantu menangkapmu!", new EndInfo { time = 192f, relics = 2, relicsNeed = 3, chases = 3, hides = 2, dFrom = 0.52f, dTo = 0.37f, label = "SEDANG", next = "Rumah berikutnya: 2 lantai  ·  8 tempat sembunyi  ·  3 baterai  ·  3 relik   -   hantu lebih lambat dan kurang peka" });
+            gm.ui.ShowEnd(false, "Hantu menangkapmu!", new EndInfo { time = 192f, relics = 2, relicsNeed = 3, chases = 3, hides = 2, dFrom = 0.52f, dTo = 0.37f, label = "SEDANG",
+                nextItems = new (string, string)[] { ("stairs", "2 lantai"), ("hide", "8 tempat sembunyi"), ("battery", "3 baterai"), ("bottle", "3 botol"), ("relic", "3 relik"), ("lock", "ada ruang terkunci") },
+                next = "Hantu lebih lambat dan kurang peka.", assist = "Bantuan aktif: hantu tidur 9 dtk lebih lama, stamina pulih lebih cepat, tempat sembunyi terdekat menyala biru saat kamu dikejar." });
             yield return Real(0.5f); Capture("64_end_caught", p0.cam, true);
-            gm.ui.ShowEnd(true, "Kamu berhasil kabur dari rumah #1.", new EndInfo { time = 245f, relics = 3, relicsNeed = 3, chases = 2, hides = 1, dFrom = 0.4f, dTo = 0.55f, label = "SULIT", next = "Rumah berikutnya: 2 lantai  ·  7 tempat sembunyi  ·  2 baterai  ·  3 relik   -   hantu makin peka dan cepat" });
+            gm.ui.ShowEnd(true, "Kamu berhasil kabur dari rumah #1.", new EndInfo { time = 245f, relics = 3, relicsNeed = 3, chases = 2, hides = 1, dFrom = 0.4f, dTo = 0.55f, label = "SULIT",
+                nextItems = new (string, string)[] { ("stairs", "2 lantai"), ("hide", "7 tempat sembunyi"), ("battery", "2 baterai"), ("bottle", "2 botol"), ("relic", "3 relik"), ("lock", "ada ruang terkunci") },
+                next = "Hantu makin peka dan cepat." });
             yield return Real(0.5f); Capture("65_end_won", p0.cam, true);
             gm.ui.ShowGame();
             gm.ui.ShowIntro("RUMAH #1", new[] { "2 LANTAI", "3 RELIK", "RUANG DIGEMBOK", "KESULITAN SEDANG" }, 4f); yield return Real(0.7f); Capture("66_intro", p0.cam, true);
@@ -576,6 +580,13 @@ namespace HantuBelajar
         // ------------------------------------------------------------------ alur pemain (menu -> main -> jeda -> menang -> menu)
         void Check(string name, bool ok) { log.AppendLine((ok ? "[OK]   " : "[GAGAL] ") + name); if (!ok) errors.Add("cek gagal: " + name); }
 
+        bool HasButton(string buttonName)
+        {
+            foreach (UnityEngine.UI.Button b in gm.ui.GetComponentsInChildren<UnityEngine.UI.Button>(false))
+                if (b.name == buttonName && b.gameObject.activeInHierarchy) return true;
+            return false;
+        }
+
         bool Click(string buttonName)
         {
             foreach (UnityEngine.UI.Button b in gm.ui.GetComponentsInChildren<UnityEngine.UI.Button>(false))
@@ -590,6 +601,7 @@ namespace HantuBelajar
             gm.ToMenu(); yield return Real(1.2f);
             Check("menu utama tampil", gm.state == GameManager.State.Menu);
             Capture("flow_00_menu", gm.player.cam, true);
+            Check("menu utama tanpa tombol PANDUAN BERMAIN", !HasButton("HowTo") && !HasButton("Guide"));
             Check("tombol MULAI BARU ditekan", Click("New")); yield return Real(0.6f);
             Check("panduan bermain muncul saat pertama kali main", gm.ui.GuideOpen && gm.state == GameManager.State.Menu);
             for (int i = 0; i < 4; i++)
@@ -622,6 +634,10 @@ namespace HantuBelajar
             gm.Pause(); yield return Real(0.5f);
             Check("jeda: waktu berhenti", gm.state == GameManager.State.Paused && Time.timeScale == 0f);
             Capture("flow_02_pause", gm.player.cam, true);
+            Check("tombol PANDUAN BERMAIN ada di menu jeda", Click("Guide")); yield return Real(0.4f);
+            Check("panduan terbuka dari jeda", gm.ui.GuideOpen && gm.state == GameManager.State.Paused);
+            Check("lewati panduan kembali ke menu jeda", Click("GuideSkip")); yield return Real(0.4f);
+            Check("kembali ke jeda setelah panduan", !gm.ui.GuideOpen && gm.state == GameManager.State.Paused && HasButton("Resume"));
             Check("tombol PENGATURAN dari jeda", Click("Settings")); yield return Real(0.4f);
             Check("tombol KEMBALI dari pengaturan", Click("Back")); yield return Real(0.4f);
             Check("tombol LANJUTKAN", Click("Resume")); yield return Real(0.5f);
@@ -662,6 +678,12 @@ namespace HantuBelajar
             Check("simpanan progres ada", GameManager.HasSave(out int hs, out float dd) && hs >= 2);
             Check("tombol LANJUTKAN muncul di menu", Click("Continue")); yield return Real(1.5f);
             Check("lanjutkan memulai rumah berikutnya", gm.state == GameManager.State.Playing && gm.houseNo >= 3);
+            Check("LANJUTKAN tidak menampilkan panduan", !gm.ui.GuideOpen);
+            gm.ToMenu(); yield return Real(1.0f);
+            Check("MULAI BARU lagi", Click("New")); yield return Real(0.6f);
+            Check("panduan bermain muncul lagi setiap MULAI BARU", gm.ui.GuideOpen && gm.state == GameManager.State.Menu);
+            Check("tombol LEWATI panduan", Click("GuideSkip")); yield return Real(1.5f);
+            Check("permainan baru dimulai (rumah #1)", gm.state == GameManager.State.Playing && gm.houseNo == 1);
             GameManager.TestMode = true;
             PlayerPrefs.DeleteKey("HB_SaveHouse"); PlayerPrefs.DeleteKey("HB_SaveD"); PlayerPrefs.DeleteKey("HB_SaveSeed");
         }

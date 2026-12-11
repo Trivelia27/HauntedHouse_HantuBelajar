@@ -77,7 +77,8 @@ namespace HantuBelajar
         public void StartNew()
         {
             // setiap MULAI BARU: panduan bermain tampil dulu (bisa dilewati); di menu utama tidak ada tombol panduan lagi
-            if (!TestMode) { ui.ShowGuide(true, () => { GuideSeen = true; StartNewInternal(); }); return; }
+            // lalu panduan awal (checklist tombol) dan petunjuk tombol diulang dari awal di rumah #1
+            if (!TestMode) { ui.ShowGuide(true, () => { HUD.ResetHints(); GuideSeen = true; StartNewInternal(); }); return; }
             StartNewInternal();
         }
 

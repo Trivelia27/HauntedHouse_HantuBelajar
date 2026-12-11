@@ -680,10 +680,12 @@ namespace HantuBelajar
             Check("lanjutkan memulai rumah berikutnya", gm.state == GameManager.State.Playing && gm.houseNo >= 3);
             Check("LANJUTKAN tidak menampilkan panduan", !gm.ui.GuideOpen);
             gm.ToMenu(); yield return Real(1.0f);
+            HUD.TutDone = true;   // seolah panduan awal sudah pernah diselesaikan
             Check("MULAI BARU lagi", Click("New")); yield return Real(0.6f);
             Check("panduan bermain muncul lagi setiap MULAI BARU", gm.ui.GuideOpen && gm.state == GameManager.State.Menu);
             Check("tombol LEWATI panduan", Click("GuideSkip")); yield return Real(1.5f);
             Check("permainan baru dimulai (rumah #1)", gm.state == GameManager.State.Playing && gm.houseNo == 1);
+            Check("panduan awal (checklist tombol) muncul lagi setelah MULAI BARU", gm.ui.hud.TutorialActive && !HUD.TutDone);
             GameManager.TestMode = true;
             PlayerPrefs.DeleteKey("HB_SaveHouse"); PlayerPrefs.DeleteKey("HB_SaveD"); PlayerPrefs.DeleteKey("HB_SaveSeed");
         }
